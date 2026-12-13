@@ -1,0 +1,265 @@
+---
+title: "¿Qué prueba una alarma de fraude?"
+numero: 86
+nivel: 2
+duracion: "30 min"
+lectura: "Handmer (2026); Bik, Casadevall y Fang (2016); Nuijten et al. (2016); [Ioannidis (2005)](https://nuevasomosaguas.github.io/biblioteca.html#ioannidis2005why)"
+dificultad: "Intermedio"
+categories: [estadística, sesgo de selección]
+description: "Un escáner revisa 18 millones de pares de figuras en alzhéimer y dispara casi dos mil alarmas: el 98% son falsas. Y los 17 grupos confirmados siguen siendo solo el suelo."
+page-layout: full
+# Los bloques {webr} se ejecutan en el navegador: al renderizar no hace falta ni R ni Python.
+engine: markdown
+---
+
+:::: {.laboratorio}
+
+::: {.enunciado}
+En diciembre de 2026, el físico Casey Handmer descargó unas 86.000 figuras en acceso abierto de casi 14.700 artículos (1995–2025) de los 200 grupos más citados en investigación sobre alzhéimer. Por menos de 100 dólares en una GPU de sobremesa, comparó cada figura con las de los demás artículos del mismo grupo. El algoritmo sacó 1.306 pares candidatos en la primera pasada y 310 más al invertir el contraste. Handmer tuvo que mirarlos todos a ojo contra los originales y los pies de figura antes de confirmar reciclaje problemático en 17 de los 200 grupos.
+
+El problema alcanza de lleno a las ciencias sociales, aunque no usemos *western blots*. En biomedicina, Elisabeth Bik, Arturo Casadevall y Ferric Fang (2016) revisaron a ojo 20.621 artículos y hallaron duplicación inapropiada de imágenes en el 3,8% (782), al menos la mitad con indicios de manipulación deliberada. En psicología, Michèle Nuijten y sus coautores (2016) pasaron `statcheck` a 30.717 artículos (16.695 con contrastes en formato APA): el 49,6% tenía alguna errata de cálculo y el 12,9% un error grave que cambiaba la significación. Nicholas Brown y James Heathers (2017) aplicaron el test GRIM a 71 artículos contrastables y hallaron medias imposibles en el 50,7% (36), y varias en el 22,5% (16). Mientras tanto, en el metaanálisis de encuestas de Daniele Fanelli (2009), solo el 1,97% de los científicos admite haber fabricado o falsificado datos.
+
+Auditar una literatura entera choca con dos leyes simples de la probabilidad:
+
+* **El valor predictivo positivo ($\text{VPP}$):** si un rasgo raro aparece con prevalencia $\pi$, y un filtro tiene sensibilidad $S$ y tasa de falsos positivos $\alpha$, la fracción de alarmas que corresponde a casos reales es $\frac{\pi S}{\pi S + (1 - \pi)\alpha}$. En una segunda revisión independiente, ese resultado entra como nueva prevalencia.
+* **La acumulación al pasar de artículos a grupos:** si se revisan $m$ artículos independientes de un mismo grupo y en cada uno un suceso ocurre con probabilidad $p$, la probabilidad de que ocurra al menos una vez en el grupo es $1 - (1 - p)^m$. Sirve para medir el riesgo de acusar a un grupo inocente sin revisión humana y para calcular cuántos grupos problemáticos logra cazar una auditoría parcial.
+
+**Tu tarea.**
+
+1. Completa `vpp(prevalencia, sensibilidad, falso_positivo)`: la probabilidad de que una alarma sea un caso real.
+2. Completa `al_menos_uno(m, p)`: la probabilidad de que un suceso de probabilidad `p` por artículo ocurra al menos una vez en `m` artículos independientes.
+3. Ejecuta y lee las dos tablas y los dos gráficos. ¿Qué fracción de las alarmas de la primera pasada sobre 18,2 millones de pares de figuras son reales, y a cuánto sube tras la revisión a ojo? ¿Cuál es la probabilidad de fraude deliberado detrás de un aviso grave de `statcheck` en psicología o de una imagen duplicada en biomedicina?
+4. Mira el gráfico derecho en $m = 73$ artículos auditados por grupo: sin revisión manual y con un 1% de falsos positivos por artículo, ¿quién cae señalado con más probabilidad, un grupo inocente o un grupo problemático con una auditoría parcial?
+
+::: {.callout-note collapse="true"}
+## Qué está pasando
+
+Con unos 73 artículos y 430 figuras en abierto por grupo, cada grupo contiene $\binom{430}{2} - 73\binom{6}{2} = 91.140$ pares de figuras de artículos distintos: unos 18,2 millones de pares en los 200 grupos. Con 50 pares realmente reciclados, una sensibilidad del 80% y apenas un falso positivo cada 10.000 pares ($\alpha = 0{,}01\%$, especificidad del 99,99%), la primera pasada dispara 1.863 alarmas, un orden de magnitud muy cercano a los 1.616 pares de Handmer. De esas alarmas, solo el 2,1% son reales: el 97,9% son plantillas anatómicas, esquemas o figuras reproducidas con permiso. Al revisar a ojo esos candidatos ($\alpha_2 = 0{,}1\%$, $S_2 = 90\%$), aplicando `vpp()` una segunda vez, la precisión salta del 2,1% al 95,2%. La máquina elimina el 99,99% del trabajo por menos de 100 dólares y el humano limpia las falsas alarmas.
+
+En un cribado automático por artículo con la prevalencia de Bik (3,8%), sensibilidad del 85% y un 5% de falsos positivos, solo el 40,2% de los artículos señalados tiene un problema real: seis de cada diez son inocentes. Con una segunda revisión humana ($\alpha_2 = 0{,}5\%$, $S_2 = 90\%$), sube al 99,2%. En el *Journal of Cell Biology*, que implantó cribado previo obligatorio antes de publicar, la tasa de duplicaciones que midió Bik bajó al 0,3%, frente al 12,4% de la peor revista de su muestra.
+
+En ciencias sociales ocurre la misma confusión cuando una herramienta aritmética detecta errores de reporte. En Nuijten et al. (2016), el 12,9% de los artículos con contrastes APA tenía un error grave que cambiaba $p < 0{,}05$. Si la tasa de fabricación deliberada ronda el 2% (el 1,97% de Fanelli 2009) y el 80% de esos casos dispara `statcheck`, el resto (el 11,5% de los artículos honestos) son erratas de cálculo o transcripción: la probabilidad de fraude deliberado ante un aviso grave de `statcheck` es solo del 12,4%. Lo mismo pasa con las duplicaciones de Bik (mitad errores al montar paneles, mitad manipulación probable: 50,0%). Una anomalía pide revisar datos crudos y código, nunca lanzar una condena automática. Eso sí, en Nuijten los errores graves favorecían con más frecuencia los resultados publicados como significativos, señal de que los descuidos se revisan menos cuando confirman la hipótesis.
+
+Al pasar de artículos a grupos aparecen dos trampas opuestas. Sin revisión manual, el falso positivo se acumula con la productividad: con un 1% de falsos positivos por artículo, un grupo inocente con 73 artículos en abierto cae marcado al menos una vez con probabilidad 52,0% (y 30,6% incluso con $\alpha = 0{,}5\%$). Quien más publica queda más expuesto. Con revisión manual que borra los falsos positivos, lo confirmado es solo el **suelo**. Si un grupo problemático comete irregularidades en el 3% de sus artículos y la auditoría solo capta un 30% de ellas (porque solo mira figuras en acceso abierto y solo dentro del mismo grupo, dejando fuera artículos de pago, datos fabricados o imágenes sintéticas), la probabilidad de cazarlo en 73 artículos auditados es del 48,3%. Más de la mitad se escapa: con 35 grupos problemáticos de 200 (el 17,5%), la auditoría confirmaría unos 16,9, justo en la zona de los 17 de 200 de Handmer. Y con $\alpha = 1\%$ sin filtro humano, un grupo inocente tiene más probabilidad de caer señalado (52,0%) que uno problemático de ser cazado (48,3%).
+
+El mecanismo se cruza con [*¿Cuántos descubrimientos sobreviven?*](../41-falsos-descubrimientos/), [*La ley de Benford y el fraude electoral*](../16-benford/), [*Demasiados 0,049*](../68-demasiados-0049/) y [*Veintinueve de veintinueve*](../83-veintinueve-de-veintinueve/). Los filtros automáticos de píxeles limpian los atajos del pasado, pero las imágenes sintéticas pronto dejarán de repetir píxeles. Tanto en biomedicina como en ciencias sociales, la verificación duradera exige datos crudos, registros previos y código reproducible.
+
+Bik, E. M., Casadevall, A. y Fang, F. C. (2016). The prevalence of inappropriate image duplication in biomedical research publications. *mBio*, 7(3), e00809-16.
+
+Brown, N. J. L. y Heathers, J. A. J. (2017). The GRIM test: A simple technique detects numerous anomalies in the reporting of results in psychology. *Social Psychological and Personality Science*, 8(4), 363–369.
+
+Fanelli, D. (2009). How many scientists fabricate and falsify research? A systematic review and meta-analysis of survey data. *PLoS ONE*, 4(5), e5738.
+
+Handmer, C. (2026). I found re-used images in Alzheimer's papers. *science.caseyhandmer.com/alzheimers/*.
+
+Nuijten, M. B., Hartgerink, C. H. J., van Assen, M. A. L. M., Epskamp, S. y Wicherts, J. M. (2016). The prevalence of statistical reporting errors in psychology (1985–2013). *Behavior Research Methods*, 48(4), 1205–1226.
+:::
+:::
+
+::: {.ejercicio}
+```{webr}
+#| exercise: auditoria
+#| caption: "Tu código"
+# 1. Valor predictivo positivo: fracción de alarmas que son casos reales (regla de Bayes)
+vpp <- function(prevalencia, sensibilidad, falso_positivo) {
+  ______
+}
+
+# 2. Probabilidad de al menos un suceso en m artículos independientes, cada uno con probabilidad p
+al_menos_uno <- function(m, p) {
+  ______
+}
+
+# Escala de Handmer (2026): 200 grupos, ~73 artículos y ~430 figuras en abierto por grupo (~6 por artículo)
+pares_grupo <- choose(430, 2) - 73 * choose(6, 2)
+pares_total <- 200 * pares_grupo
+pi_par <- 50 / pares_total
+vpp_pares_1 <- vpp(pi_par, 0.80, 1e-4)
+vpp_pares_2 <- vpp(vpp_pares_1, 0.90, 0.001)
+
+# Cribado por artículo (Bik 2016: 3,8% duplicaciones, mitad deliberadas) y statcheck (Nuijten 2016: 12,9% graves; Fanelli 2009: 2% fraude)
+vpp_art_1 <- vpp(0.038, 0.85, 0.05)
+vpp_art_2 <- vpp(vpp_art_1, 0.90, 0.005)
+alpha_bik <- 0.019 / (1 - 0.019)
+alpha_sc  <- (0.129 - 0.02 * 0.80) / (1 - 0.02)
+
+tabla_vpp <- data.frame(
+  auditoria = c(
+    "Pares de figuras (1.ª pasada, a=0,01%)",
+    "Pares de figuras (+ revisión a ojo)",
+    "Cribado por artículo (Bik, a=5%)",
+    "Cribado por artículo (+ revisión a ojo)",
+    "¿Fraude si duplica imagen? (Bik)",
+    "¿Fraude si falla statcheck? (Nuijten)"
+  ),
+  vpp_pct = round(100 * c(
+    vpp_pares_1,
+    vpp_pares_2,
+    vpp_art_1,
+    vpp_art_2,
+    vpp(0.019, 1, alpha_bik),
+    vpp(0.02, 0.80, alpha_sc)
+  ), 1)
+)
+
+resumen_grupos <- c(
+  pares_millones       = round(pares_total / 1e6, 1),
+  alarmas_1a_pasada    = round(pares_total * (pi_par * 0.80 + (1 - pi_par) * 1e-4)),
+  falsa_grupo_1pct     = round(100 * al_menos_uno(73, 0.01), 1),
+  falsa_grupo_05pct    = round(100 * al_menos_uno(73, 0.005), 1),
+  caza_grupo_problema  = round(100 * al_menos_uno(73, 0.03 * 0.30), 1),
+  grupos_cazados_de_35 = round(35 * al_menos_uno(73, 0.03 * 0.30), 1)
+)
+
+par(mfrow = c(1, 2), mar = c(4.5, 4, 3, 1))
+pi_seq <- seq(0.002, 0.15, length.out = 200)
+plot(100 * pi_seq, 100 * vpp(pi_seq, 0.85, 0.05), type = "l", lwd = 2, col = "#c0392b",
+     ylim = c(0, 100), xlab = "Prevalencia real (%)", ylab = "Alarmas que son reales (%)",
+     main = "De la alarma a la verdad")
+lines(100 * pi_seq, 100 * vpp(pi_seq, 0.85, 0.005), lwd = 2, col = "grey40")
+lines(100 * pi_seq, 100 * vpp(vpp(pi_seq, 0.85, 0.05), 0.90, 0.005), lwd = 2, col = "#18bc9c")
+abline(v = c(2, 3.8, 12.9), lty = 3, col = "grey60")
+legend("bottomright", c("Dos pasadas", "a = 0,5%", "a = 5%"),
+       col = c("#18bc9c", "grey40", "#c0392b"), lwd = 2, bty = "n", cex = 0.85)
+
+m_seq <- 1:150
+plot(m_seq, 100 * al_menos_uno(m_seq, 0.01), type = "l", lwd = 2, col = "#c0392b",
+     ylim = c(0, 100), xlab = "Artículos auditados del grupo", ylab = "Probabilidad de señal (%)",
+     main = "De artículos a grupos")
+lines(m_seq, 100 * al_menos_uno(m_seq, 0.03 * 0.30), lwd = 2, col = "#18bc9c")
+abline(v = 73, lty = 3, col = "grey60")
+legend("topleft", c("Falsa alarma (a = 1%)", "Cazar grupo (suelo)"),
+       col = c("#c0392b", "#18bc9c"), lwd = 2, bty = "n", cex = 0.85)
+
+print(tabla_vpp)
+resumen_grupos
+```
+
+```{webr}
+#| exercise: auditoria
+#| solution: true
+vpp <- function(prevalencia, sensibilidad, falso_positivo) {
+  tp <- prevalencia * sensibilidad
+  tp / (tp + (1 - prevalencia) * falso_positivo)
+}
+
+al_menos_uno <- function(m, p) {
+  1 - (1 - p)^m
+}
+
+pares_grupo <- choose(430, 2) - 73 * choose(6, 2)
+pares_total <- 200 * pares_grupo
+pi_par <- 50 / pares_total
+vpp_pares_1 <- vpp(pi_par, 0.80, 1e-4)
+vpp_pares_2 <- vpp(vpp_pares_1, 0.90, 0.001)
+
+vpp_art_1 <- vpp(0.038, 0.85, 0.05)
+vpp_art_2 <- vpp(vpp_art_1, 0.90, 0.005)
+alpha_bik <- 0.019 / (1 - 0.019)
+alpha_sc  <- (0.129 - 0.02 * 0.80) / (1 - 0.02)
+
+tabla_vpp <- data.frame(
+  auditoria = c(
+    "Pares de figuras (1.ª pasada, a=0,01%)",
+    "Pares de figuras (+ revisión a ojo)",
+    "Cribado por artículo (Bik, a=5%)",
+    "Cribado por artículo (+ revisión a ojo)",
+    "¿Fraude si duplica imagen? (Bik)",
+    "¿Fraude si falla statcheck? (Nuijten)"
+  ),
+  vpp_pct = round(100 * c(
+    vpp_pares_1,
+    vpp_pares_2,
+    vpp_art_1,
+    vpp_art_2,
+    vpp(0.019, 1, alpha_bik),
+    vpp(0.02, 0.80, alpha_sc)
+  ), 1)
+)
+
+resumen_grupos <- c(
+  pares_millones       = round(pares_total / 1e6, 1),
+  alarmas_1a_pasada    = round(pares_total * (pi_par * 0.80 + (1 - pi_par) * 1e-4)),
+  falsa_grupo_1pct     = round(100 * al_menos_uno(73, 0.01), 1),
+  falsa_grupo_05pct    = round(100 * al_menos_uno(73, 0.005), 1),
+  caza_grupo_problema  = round(100 * al_menos_uno(73, 0.03 * 0.30), 1),
+  grupos_cazados_de_35 = round(35 * al_menos_uno(73, 0.03 * 0.30), 1)
+)
+
+par(mfrow = c(1, 2), mar = c(4.5, 4, 3, 1))
+pi_seq <- seq(0.002, 0.15, length.out = 200)
+plot(100 * pi_seq, 100 * vpp(pi_seq, 0.85, 0.05), type = "l", lwd = 2, col = "#c0392b",
+     ylim = c(0, 100), xlab = "Prevalencia real (%)", ylab = "Alarmas que son reales (%)",
+     main = "De la alarma a la verdad")
+lines(100 * pi_seq, 100 * vpp(pi_seq, 0.85, 0.005), lwd = 2, col = "grey40")
+lines(100 * pi_seq, 100 * vpp(vpp(pi_seq, 0.85, 0.05), 0.90, 0.005), lwd = 2, col = "#18bc9c")
+abline(v = c(2, 3.8, 12.9), lty = 3, col = "grey60")
+legend("bottomright", c("Dos pasadas", "a = 0,5%", "a = 5%"),
+       col = c("#18bc9c", "grey40", "#c0392b"), lwd = 2, bty = "n", cex = 0.85)
+
+m_seq <- 1:150
+plot(m_seq, 100 * al_menos_uno(m_seq, 0.01), type = "l", lwd = 2, col = "#c0392b",
+     ylim = c(0, 100), xlab = "Artículos auditados del grupo", ylab = "Probabilidad de señal (%)",
+     main = "De artículos a grupos")
+lines(m_seq, 100 * al_menos_uno(m_seq, 0.03 * 0.30), lwd = 2, col = "#18bc9c")
+abline(v = 73, lty = 3, col = "grey60")
+legend("topleft", c("Falsa alarma (a = 1%)", "Cazar grupo (suelo)"),
+       col = c("#c0392b", "#18bc9c"), lwd = 2, bty = "n", cex = 0.85)
+
+print(tabla_vpp)
+resumen_grupos
+```
+
+```{webr}
+#| exercise: auditoria
+#| check: true
+e <- .envir_result
+f_vpp <- e$vpp
+f_uno <- e$al_menos_uno
+coma <- function(x, d = 1) format(round(x, d), nsmall = d, decimal.mark = ",")
+val <- function(expr) tryCatch(as.numeric(expr), error = function(err) NA_real_)
+
+if (!is.function(f_vpp) || !is.function(f_uno)) {
+  list(correct = FALSE, message = "No encuentro vpp() o al_menos_uno().")
+} else if (!isTRUE(all.equal(val(f_vpp(0.1, 0.9, 0.1)), 0.5))) {
+  list(correct = FALSE, message = paste0(
+    "Con prevalencia = 0,1, sensibilidad = 0,9 y falso_positivo = 0,1, hay 9% de positivos reales y 9% de falsas alarmas: ",
+    "vpp() debería dar 0,5 y da ", coma(val(f_vpp(0.1, 0.9, 0.1)), 3), "."))
+} else if (!isTRUE(all.equal(val(f_vpp(0.02, 0.8, 0.05)), 16 / 65))) {
+  list(correct = FALSE, message = paste0(
+    "Con prevalencia = 0,02, sensibilidad = 0,8 y falso_positivo = 0,05, vpp() debería dar 0,246 y da ",
+    coma(val(f_vpp(0.02, 0.8, 0.05)), 3), ". Pondera falso_positivo por (1 - prevalencia) en el denominador."))
+} else if (!isTRUE(all.equal(val(f_vpp(c(0.02, 0.5), 0.8, 0.05)), c(16 / 65, 0.4 / 0.425)))) {
+  list(correct = FALSE, message = "vpp() tiene que aceptar vectores en prevalencia, igual que en el gráfico.")
+} else if (!isTRUE(all.equal(val(f_uno(1, 0.2)), 0.2)) || !isTRUE(all.equal(val(f_uno(2, 0.2)), 0.36))) {
+  list(correct = FALSE, message = paste0(
+    "En dos artículos independientes con probabilidad 0,2 cada uno, al_menos_uno(2, 0.2) debería dar 0,36 ",
+    "(1 menos la probabilidad de que no ocurra en ninguno), y da ", coma(val(f_uno(2, 0.2)), 2), "."))
+} else if (!isTRUE(all.equal(val(f_uno(c(1, 2, 10), 0.1)), 1 - 0.9^c(1, 2, 10)))) {
+  list(correct = FALSE, message = "al_menos_uno() tiene que aceptar un vector en m.")
+} else {
+  tv <- e$tabla_vpp
+  rg <- e$resumen_grupos
+  p1 <- if (is.data.frame(tv) && nrow(tv) >= 6) coma(tv$vpp_pct[1]) else "2,1"
+  p2 <- if (is.data.frame(tv) && nrow(tv) >= 6) coma(tv$vpp_pct[2]) else "95,2"
+  psc <- if (is.data.frame(tv) && nrow(tv) >= 6) coma(tv$vpp_pct[6]) else "12,4"
+  fg <- if (is.numeric(rg) && "falsa_grupo_1pct" %in% names(rg)) coma(rg[["falsa_grupo_1pct"]]) else "52,0"
+  cg <- if (is.numeric(rg) && "caza_grupo_problema" %in% names(rg)) coma(rg[["caza_grupo_problema"]]) else "48,3"
+  list(correct = TRUE, message = paste0(
+    "¡Correcto! En la primera pasada de 18,2 millones de pares solo el ", p1, "% de las alarmas son reales (sube al ",
+    p2, "% tras revisar a ojo), y un aviso grave de statcheck implica fraude solo el ", psc,
+    "% de las veces. Con 73 artículos y un 1% de falsos positivos, cae señalado el ", fg,
+    "% de los grupos inocentes frente al ", cg, "% de los problemáticos."))
+}
+```
+
+::: {.hint exercise="auditoria"}
+En `vpp()`, los verdaderos positivos son `prevalencia * sensibilidad` y los falsos positivos son `(1 - prevalencia) * falso_positivo`. En `al_menos_uno()`, la probabilidad de que *no* ocurra en ninguno de los `m` artículos es `(1 - p)^m`.
+:::
+
+::: {.solution exercise="auditoria"}
+`tp <- prevalencia * sensibilidad; tp / (tp + (1 - prevalencia) * falso_positivo)` en `vpp()` y `1 - (1 - p)^m` en `al_menos_uno()`.
+:::
+:::
+
+::::
