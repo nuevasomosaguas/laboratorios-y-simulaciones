@@ -2,7 +2,7 @@
 # Copia esta carpeta a problemas/NN-nombre-corto/ y rellena cada hueco.
 title: "Un título que sea una pregunta o una paradoja"
 numero: 99           # el siguiente número libre
-nivel: 1             # 1 Iniciación, 2 Intermedio, 3 Avanzado: ordena el índice
+nivel: 1             # 1 Iniciación (15–25 min), 2 Intermedio (25–35 min), 3 Avanzado (40–45 min): manda el criterio más alto (ver README)
 dificultad: "Iniciación"
 duracion: "20 min"
 lectura: "Autor (año)"  # si la obra está en la biblioteca, enlázala a su ficha: "[Autor (año)](https://nuevasomosaguas.github.io/biblioteca.html#clave)"

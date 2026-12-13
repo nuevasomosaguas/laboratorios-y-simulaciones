@@ -17,6 +17,14 @@ Cada problema es una carpeta autónoma, y cualquiera puede proponer su clásico 
 
 `probar.R` ejecuta la solución y la comprobación igual que quarto-live, pero sin navegador, y GitHub lo repite en cada pull request. La plantilla del pull request tiene la lista de lo que hay que revisar antes de enviarlo.
 
+### Niveles de dificultad
+
+El campo `nivel` ordena el índice y fija `dificultad` y `duracion` según el criterio más alto entre el aparato formal y el código de R que hay que leer y escribir (no por el número de huecos):
+
+- **1 · Iniciación (15–25 min):** un mecanismo en un paso con proporciones, medias o probabilidades simples y R básico (vectores, indexado lógico, tablas; ~10–40 líneas).
+- **2 · Intermedio (25–35 min):** simulaciones dinámicas o de agentes, regresión, probabilidad condicional o muestreo, con bucles, matrices o funciones estadísticas (~30–75 líneas).
+- **3 · Avanzado (40–45 min):** optimización numérica o estocástica, inferencia bayesiana (MCMC), econometría avanzada (control sintético, LASSO) o modelos acoplados en dos niveles.
+
 ## Verlo en local
 
 ```bash
