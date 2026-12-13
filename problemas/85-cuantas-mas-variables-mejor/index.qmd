@@ -3,7 +3,7 @@ title: "¿Cuantas más variables, mejor?"
 numero: 85
 nivel: 2
 duracion: "30 min"
-lectura: "Achen (2002, 2005); Clarke (2005)"
+lectura: "[Achen (2002)](https://nuevasomosaguas.github.io/biblioteca.html#taagepera2008making); [Achen (2005)](https://nuevasomosaguas.github.io/biblioteca.html#gelman2020regression); Clarke (2005)"
 dificultad: "Intermedio"
 categories: [inferencia causal, estadística]
 description: "Tres variables recuperan el efecto verdadero, 0,48. Con veintidós controles más, el R² sube del 60% al 82%, el error típico se infla y el efecto pasa a −0,45."

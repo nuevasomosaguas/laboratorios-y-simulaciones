@@ -3,7 +3,7 @@ title: "Nadie va ya, está demasiado lleno"
 numero: 87
 nivel: 2
 duracion: "30 min"
-lectura: "Arthur (1994); Challet y Zhang (1997)"
+lectura: "[Arthur (1994)](https://nuevasomosaguas.github.io/biblioteca.html#epstein2006generative); Challet y Zhang (1997)"
 dificultad: "Intermedio"
 categories: [modelos de agentes, equilibrios y dinámica, juegos y votación]
 description: "Cien personas deciden cada jueves si ir al bar El Farol. Si todas piensan igual, todas pierden; si cada una improvisa con seis reglas simples, la asistencia se clava en el aforo."
