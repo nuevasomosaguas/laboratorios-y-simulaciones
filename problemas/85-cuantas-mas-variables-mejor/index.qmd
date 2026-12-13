@@ -1,0 +1,259 @@
+---
+title: "¿Cuantas más variables, mejor?"
+numero: 85
+nivel: 2
+duracion: "30 min"
+lectura: "Achen (2002, 2005); Clarke (2005)"
+dificultad: "Intermedio"
+categories: [inferencia causal, estadística]
+description: "Tres variables recuperan el efecto verdadero, 0,48. Con veintidós controles más, el R² sube del 60% al 82%, el error típico se infla y el efecto pasa a −0,45."
+page-layout: full
+# Los bloques {webr} se ejecutan en el navegador: al renderizar no hace falta ni R ni Python.
+engine: markdown
+---
+
+:::: {.laboratorio}
+
+::: {.enunciado}
+En 2002, el politólogo Christopher Achen formuló la **Regla de Tres** (*A Rule of Three*, ART): una regresión con más de tres variables explicativas pierde toda transparencia y deja de poder comprobarse. Tres años después remató la provocación contra las «regresiones cubo de basura» (*garbage-can regressions*): meter docenas de controles «por si acaso» bajo la creencia de que el ordenador controla por todo y deja salir el efecto limpio.
+
+En la simulación de la derecha, una encuesta a 300 personas pregunta cuánto sube la `participacion` política al seguir más `noticias`. El efecto causal verdadero de `noticias` es **0,5**. Los datos salen de estos bloques:
+
+* `edad` y `renta`: los dos confusores reales, que influyen en `noticias` y en `participacion`. La `edad` tiene una ligera curvatura realista en ambos lados (`edad^2` entra con un peso pequeño en `noticias` y negativo en `participacion`, que sube con los años y se aplana al final).
+* `mascotas` y `ruido_01`…`ruido_15`: 16 variables irrelevantes, sin relación con `noticias` ni con `participacion`.
+* `prensa`, `radio`, `boletines`, `alertas` y `suscripcion`: 5 proxies colineales del mismo hábito informativo que impulsa `noticias` (correlaciones entre 0,92 y 0,93 con `noticias`).
+* `discusion`: frecuencia con la que la persona discute de política. Depende a la vez de cuántas `noticias` sigue y de su `participacion`. En un seminario suena a control prudente; en el grafo es un colisionador.
+
+Para medir cuánta información de `noticias` se comen los controles, se calcula su **factor de inflación de la varianza** ($\text{FIV}$): se regresa `noticias` sobre los controles y se toma $1 / (1 - R^2_X)$. Un FIV de 15 dice que los controles absorben el 93% de la varianza de `noticias` y dejan solo un 7% libre para estimar su efecto.
+
+**Tu tarea.**
+
+1. Completa `nucleo` con los nombres de los dos confusores reales que acompañan a `noticias` en la Regla de Tres de Achen.
+2. Completa `fiv(x, controles, d)` para devolver $1 / (1 - R^2)$ de la regresión auxiliar de `x` sobre `controles` en el marco de datos `d`.
+3. Ejecuta y mira la tabla y los dos gráficos. Compara el núcleo de 3 variables con el monstruo de 25: qué pasa con el $R^2$, el FIV, el error típico y el coeficiente de `noticias` al añadir cada bloque.
+4. Añade `"I(edad^2)"` a `nucleo` y vuelve a ejecutar. ¿Qué ocurre en el bloque de proxies colineales cuando se corrige esa pequeña curva, y qué sigue ocurriendo al entrar `discusion`? Luego quita `"I(edad^2)"` para dejar el núcleo limpio.
+
+::: {.callout-note collapse="true"}
+## Qué está pasando
+
+Con el núcleo de 3 variables (`noticias`, `edad`, `renta`), la regresión recupera un efecto de 0,48 (error típico 0,053, $t = 9{,}17$, $\text{FIV} = 1{,}3$, $R^2 = 60\%$), muy cerca del 0,50 verdadero pese a la pequeña curvatura omitida en la edad.
+
+Al añadir las 16 variables irrelevantes (`mascotas` y `ruido_01`…`ruido_15`, 19 variables en total), el $R^2$ sube del 60% al 62% con puro ruido, mientras el $R^2$ ajustado baja ligeramente de 0,60 a 0,59. El coeficiente apenas cambia (0,48) y el error típico sube un poco (0,055) por los grados de libertad perdidos.
+
+Con los 5 proxies colineales (`prensa`, `radio`, `boletines`, `alertas`, `suscripcion`, 24 variables), el $R^2$ vuelve a subir al 64% (ajustado, 0,60). El FIV salta de 1,4 a 14,5, así que los controles absorben el 93% de la varianza de `noticias`, y el error típico se triplica hasta 0,172. Peor aún: el efecto estimado se desploma de 0,48 a −0,04 ($t = -0{,}23$). La prueba del punto 4 muestra por qué: al añadir `I(edad^2)`, el coeficiente en este bloque vuelve a 0,48 (aunque el error típico sigue disparado en 0,192). Al exprimir casi toda la variación limpia de `noticias`, los proxies colineales dejan la pequeña curvatura omitida de la edad dominando el residuo y amplifican un sesgo minúsculo hasta diez veces.
+
+Al meter el colisionador (`discusion`, 25 variables), el $R^2$ salta hasta el 82% (y el ajustado al 80%), porque `discusion` recoge parte del propio resultado `participacion`. Pero al depender de `noticias` y de `participacion` a la vez, abre un camino falso y empuja el coeficiente a −0,45 ($t = -3{,}63$, $p = 0{,}0003$): un efecto negativo, grande y significativo en sentido contrario a la realidad. Incluso corrigiendo `I(edad^2)`, `discusion` sigue invirtiendo el signo a −0,15; y añadido a solas al núcleo de tres variables, lleva el efecto a −0,18 con $R^2 = 80\%$.
+
+Achen (2005) llamó «dos gigantescos pseudoteoremas» a las creencias implícitas de las regresiones cubo de basura: que meter controles lineales neutraliza sus efectos y que meter hipótesis a la vez reparte el mérito con justicia. Con un ejemplo de solo dos variables y sin ruido, mostró que codificar mal una ligera no linealidad en una escala ordinal invierte el signo de la otra variable con $R^2 = 0{,}997$. En el mismo número, Kevin Clarke (2005) demostró que añadir controles para reducir el sesgo por variable omitida puede empeorarlo si quedan otras omisiones o curvas sin modelar. El ordenador reparte la varianza a ciegas entre columnas que no entiende. El problema aparece también en [*¿Sirven las clases particulares?*](../04-clases-particulares/), [*El talento y el esfuerzo de los admitidos*](../03-berkson/) y [*Contra el matiz*](../73-contra-el-matiz/), donde ni siquiera el LASSO arregla una especificación sin teoría causal.
+
+Achen, C. H. (2002). Toward a new political methodology: Microfoundations and ART. *Annual Review of Political Science*, 5, 423–450.
+
+Achen, C. H. (2005). Let's put garbage-can regressions and garbage-can probits where they belong. *Conflict Management and Peace Science*, 22(4), 327–339.
+
+Clarke, K. A. (2005). The phantom menace: Omitted variable bias in econometric research. *Conflict Management and Peace Science*, 22(4), 341–352.
+:::
+:::
+
+::: {.ejercicio}
+```{webr}
+#| exercise: monstruo
+#| caption: "Tu código"
+set.seed(2005)
+n <- 300
+edad   <- rnorm(n)
+renta  <- rnorm(n)
+habito <- 0.5 * edad + 0.4 * renta + rnorm(n)
+noticias <- habito + 0.12 * (edad^2 - 1) + rnorm(n, sd = 0.22)
+participacion <- 0.5 * noticias + 0.6 * edad - 0.28 * (edad^2 - 1) + 0.5 * renta + rnorm(n, sd = 0.80)
+
+# Basura de seminario: 16 irrelevantes, 5 proxies colineales y 1 colisionador escondido
+mascotas <- rpois(n, 1.2)
+ruido <- matrix(rnorm(n * 15), n, dimnames = list(NULL, sprintf("ruido_%02d", 1:15)))
+proxies <- matrix(habito + rnorm(n * 5, sd = 0.35), n,
+                  dimnames = list(NULL, c("prensa", "radio", "boletines", "alertas", "suscripcion")))
+discusion <- 0.6 * noticias + 0.7 * participacion + rnorm(n, sd = 0.7)
+datos <- data.frame(participacion, noticias, edad, renta, mascotas, ruido, proxies, discusion)
+
+# 1. Los dos confusores reales de la Regla de Tres
+nucleo <- c(______)
+
+# 2. Factor de inflación de la varianza de x al añadir los controles: 1 / (1 - R^2)
+fiv <- function(x, controles, d) {
+  ______
+}
+
+resumir <- function(controles, d) {
+  m <- lm(reformulate(c("noticias", controles), "participacion"), d)
+  s <- summary(m)
+  c(k    = length(coef(m)) - 1,
+    beta = unname(coef(m)["noticias"]),
+    ee   = s$coefficients["noticias", "Std. Error"],
+    t    = s$coefficients["noticias", "t value"],
+    fiv  = fiv("noticias", controles, d),
+    r2   = s$r.squared)
+}
+
+irrelevantes <- c("mascotas", sprintf("ruido_%02d", 1:15))
+colineales   <- c("prensa", "radio", "boletines", "alertas", "suscripcion")
+bloques <- list(
+  "1. Núcleo"       = nucleo,
+  "2. + Irrelev."   = unique(c(nucleo, irrelevantes)),
+  "3. + Colineales" = unique(c(nucleo, irrelevantes, colineales)),
+  "4. + Colision."  = unique(c(nucleo, irrelevantes, colineales, "discusion"))
+)
+tabla <- t(sapply(bloques, resumir, d = datos))
+
+par(mfrow = c(1, 2), mar = c(5, 4, 3, 1))
+x_pos <- seq_len(nrow(tabla))
+etiq <- paste0(c("Núcleo", "+ Irrel.", "+ Colin.", "+ Colis."), "\n(", tabla[, "k"], ")")
+b <- tabla[, "beta"]
+se <- tabla[, "ee"]
+rango <- range(c(0, 0.5, b - 1.96 * se, b + 1.96 * se), na.rm = TRUE) + c(-0.08, 0.08)
+plot(x_pos, b, pch = 19, ylim = rango, xlim = c(0.6, 4.4), xaxt = "n",
+     xlab = "", ylab = "Efecto estimado de noticias", main = "El coeficiente se hunde")
+axis(1, at = x_pos, labels = etiq, tick = FALSE)
+arrows(x_pos, b - 1.96 * se, x_pos, b + 1.96 * se, angle = 90, code = 3, length = 0.06, lwd = 1.5)
+abline(h = 0.5, lty = 2, col = "#18bc9c", lwd = 1.5)
+abline(h = 0, lty = 3, col = "grey50")
+
+barplot(tabla[, "r2"], names.arg = etiq, ylim = c(0, 1), col = "grey30", border = NA,
+        ylab = expression(R^2), main = expression(paste("El ", R^2, " sube")))
+
+round(tabla, 3)
+```
+
+```{webr}
+#| exercise: monstruo
+#| solution: true
+set.seed(2005)
+n <- 300
+edad   <- rnorm(n)
+renta  <- rnorm(n)
+habito <- 0.5 * edad + 0.4 * renta + rnorm(n)
+noticias <- habito + 0.12 * (edad^2 - 1) + rnorm(n, sd = 0.22)
+participacion <- 0.5 * noticias + 0.6 * edad - 0.28 * (edad^2 - 1) + 0.5 * renta + rnorm(n, sd = 0.80)
+
+mascotas <- rpois(n, 1.2)
+ruido <- matrix(rnorm(n * 15), n, dimnames = list(NULL, sprintf("ruido_%02d", 1:15)))
+proxies <- matrix(habito + rnorm(n * 5, sd = 0.35), n,
+                  dimnames = list(NULL, c("prensa", "radio", "boletines", "alertas", "suscripcion")))
+discusion <- 0.6 * noticias + 0.7 * participacion + rnorm(n, sd = 0.7)
+datos <- data.frame(participacion, noticias, edad, renta, mascotas, ruido, proxies, discusion)
+
+nucleo <- c("edad", "renta")
+
+fiv <- function(x, controles, d) {
+  1 / (1 - summary(lm(reformulate(controles, x), d))$r.squared)
+}
+
+resumir <- function(controles, d) {
+  m <- lm(reformulate(c("noticias", controles), "participacion"), d)
+  s <- summary(m)
+  c(k    = length(coef(m)) - 1,
+    beta = unname(coef(m)["noticias"]),
+    ee   = s$coefficients["noticias", "Std. Error"],
+    t    = s$coefficients["noticias", "t value"],
+    fiv  = fiv("noticias", controles, d),
+    r2   = s$r.squared)
+}
+
+irrelevantes <- c("mascotas", sprintf("ruido_%02d", 1:15))
+colineales   <- c("prensa", "radio", "boletines", "alertas", "suscripcion")
+bloques <- list(
+  "1. Núcleo"       = nucleo,
+  "2. + Irrelev."   = unique(c(nucleo, irrelevantes)),
+  "3. + Colineales" = unique(c(nucleo, irrelevantes, colineales)),
+  "4. + Colision."  = unique(c(nucleo, irrelevantes, colineales, "discusion"))
+)
+tabla <- t(sapply(bloques, resumir, d = datos))
+
+par(mfrow = c(1, 2), mar = c(5, 4, 3, 1))
+x_pos <- seq_len(nrow(tabla))
+etiq <- paste0(c("Núcleo", "+ Irrel.", "+ Colin.", "+ Colis."), "\n(", tabla[, "k"], ")")
+b <- tabla[, "beta"]
+se <- tabla[, "ee"]
+rango <- range(c(0, 0.5, b - 1.96 * se, b + 1.96 * se), na.rm = TRUE) + c(-0.08, 0.08)
+plot(x_pos, b, pch = 19, ylim = rango, xlim = c(0.6, 4.4), xaxt = "n",
+     xlab = "", ylab = "Efecto estimado de noticias", main = "El coeficiente se hunde")
+axis(1, at = x_pos, labels = etiq, tick = FALSE)
+arrows(x_pos, b - 1.96 * se, x_pos, b + 1.96 * se, angle = 90, code = 3, length = 0.06, lwd = 1.5)
+abline(h = 0.5, lty = 2, col = "#18bc9c", lwd = 1.5)
+abline(h = 0, lty = 3, col = "grey50")
+
+barplot(tabla[, "r2"], names.arg = etiq, ylim = c(0, 1), col = "grey30", border = NA,
+        ylab = expression(R^2), main = expression(paste("El ", R^2, " sube")))
+
+round(tabla, 3)
+```
+
+```{webr}
+#| exercise: monstruo
+#| check: true
+e <- .envir_result
+f <- e$fiv
+ctrl <- e$nucleo
+coma <- function(x, d = 2) format(round(x, d), nsmall = d, decimal.mark = ",")
+pct <- function(x) paste0(round(100 * x), "%")
+
+u <- c(1, -1, 1, -1, 1, -1, 1, -1)
+v <- c(1, 1, -1, -1, 1, 1, -1, -1)
+w <- c(1, 1, 1, 1, -1, -1, -1, -1)
+dp <- data.frame(a = u + v + w, u = u, v = v, z = u * v)
+evaluar_fiv <- function(x, cs) tryCatch(unname(as.numeric(f(x, cs, dp))), error = function(err) NA_real_)
+
+irrel <- c("mascotas", sprintf("ruido_%02d", 1:15))
+colin <- c("prensa", "radio", "boletines", "alertas", "suscripcion")
+conocidas <- c("edad", "renta", "discusion", colin, irrel)
+
+if (!is.function(f)) {
+  list(correct = FALSE, message = "No encuentro la función fiv().")
+} else if (!isTRUE(all.equal(evaluar_fiv("a", "z"), 1))) {
+  list(correct = FALSE, message = "Con un control sin correlación con x (R² = 0), fiv() debe devolver 1. Asegúrate de usar los argumentos x, controles y d.")
+} else if (!isTRUE(all.equal(evaluar_fiv("a", "u"), 1.5))) {
+  list(correct = FALSE, message = "Cuando un control explica un tercio de la varianza de x (R² = 1/3), fiv() debe devolver 1,5: es 1 / (1 - R²).")
+} else if (!isTRUE(all.equal(evaluar_fiv("a", c("u", "v")), 3))) {
+  list(correct = FALSE, message = "Con dos controles ortogonales que explican dos tercios de la varianza de x, fiv() debe devolver 3. Usa el R² sin ajustar (r.squared).")
+} else if (!is.character(ctrl) || length(ctrl) == 0) {
+  list(correct = FALSE, message = "nucleo tiene que ser un vector de texto con los nombres de los confusores entre comillas: c(\"una\", \"otra\").")
+} else if (any(c("noticias", "participacion") %in% ctrl)) {
+  list(correct = FALSE, message = "noticias es la causa que medimos y participacion el resultado: no van en nucleo.")
+} else if ("I(edad^2)" %in% ctrl) {
+  detalle <- if (is.matrix(e$tabla) && nrow(e$tabla) >= 4) {
+    paste0(" En el bloque de proxies colineales el efecto vuelve a ", coma(e$tabla[3, "beta"]),
+           ", mientras el colisionador lo sigue llevando a ", coma(e$tabla[4, "beta"]), ".")
+  } else ""
+  list(correct = FALSE, message = paste0(
+    "Buena prueba para ver cómo actúa la curvatura de la edad.", detalle,
+    " Para cerrar el ejercicio, deja nucleo solo con los dos confusores lineales de la Regla de Tres."))
+} else if (length(setdiff(ctrl, conocidas)) > 0) {
+  list(correct = FALSE, message = paste0(
+    "No conozco ", paste(setdiff(ctrl, conocidas), collapse = ", "),
+    ": usa los nombres de las columnas de datos."))
+} else if ("discusion" %in% ctrl) {
+  list(correct = FALSE, message = "discusion depende a la vez de noticias y de participacion: es un colisionador que abre un camino falso y voltea el signo.")
+} else if (any(colin %in% ctrl)) {
+  list(correct = FALSE, message = "Los proxies de noticias miden casi lo mismo que ella: inflan el error típico y amplifican la curvatura de la edad sin cerrar ningún camino de confusión.")
+} else if (any(irrel %in% ctrl)) {
+  list(correct = FALSE, message = "mascotas y ruido_01…ruido_15 no influyen en nada: sobran en la Regla de Tres.")
+} else if (!all(c("edad", "renta") %in% ctrl)) {
+  list(correct = FALSE, message = "Falta un confusor real: ¿qué dos variables influyen a la vez en noticias y en participacion?")
+} else {
+  t1 <- e$tabla[1, ]
+  t4 <- e$tabla[4, ]
+  list(correct = TRUE, message = paste0(
+    "¡Correcto! Con la Regla de Tres, el efecto de noticias es ", coma(t1["beta"]),
+    " (R² = ", pct(t1["r2"]), ", FIV = ", coma(t1["fiv"], 1), "). En el monstruo de 25 variables el R² sube al ",
+    pct(t4["r2"]), " y el FIV a ", coma(t4["fiv"], 1), ", pero el efecto cae a ", coma(t4["beta"]), "."))
+}
+```
+
+::: {.hint exercise="monstruo"}
+Busca qué dos variables aparecen en las ecuaciones de `noticias` y de `participacion` a la vez. Para `fiv()`, ajusta `lm(reformulate(controles, x), d)` y calcula `1 / (1 - summary(...)$r.squared)`.
+:::
+
+::: {.solution exercise="monstruo"}
+`nucleo <- c("edad", "renta")` y `1 / (1 - summary(lm(reformulate(controles, x), d))$r.squared)`.
+:::
+:::
+
+::::
