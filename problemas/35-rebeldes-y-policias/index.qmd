@@ -1,11 +1,11 @@
 ---
 title: "Rebeldes y policías"
 numero: 35
-nivel: 2
+nivel: 3
 duracion: "40 min"
 lectura: "[Epstein (2006)](https://nuevasomosaguas.github.io/biblioteca.html#epstein2006generative)"
 semana: "[Semana 5](https://nuevasomosaguas.github.io/bootcamp/semanas/semana-05/)"
-dificultad: "Intermedio"
+dificultad: "Avanzado"
 categories: [modelos de agentes, equilibrios y dinámica]
 description: "La legitimidad de un gobierno cae de 0,9 a 0,5. Si cae de golpe, estalla una revuelta; si cae poco a poco, no pasa casi nada."
 page-layout: full

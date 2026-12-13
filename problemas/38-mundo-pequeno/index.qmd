@@ -1,10 +1,10 @@
 ---
 title: "Un mundo pequeño con pocos atajos"
 numero: 38
-nivel: 2
-duracion: "35 min"
+nivel: 3
+duracion: "40 min"
 lectura: "[Watts y Strogatz (1998)](https://nuevasomosaguas.github.io/biblioteca.html#watts1998collective)"
-dificultad: "Intermedio"
+dificultad: "Avanzado"
 categories: [modelos de agentes]
 description: "Basta con recablear un 1% de los lazos para que la distancia media se reduzca a la mitad, y nadie nota que sus amigos ya no se conocen tanto."
 page-layout: full

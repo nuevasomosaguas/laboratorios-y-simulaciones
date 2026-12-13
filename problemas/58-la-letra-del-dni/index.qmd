@@ -1,10 +1,10 @@
 ---
 title: "La letra del DNI"
 numero: 58
-nivel: 1
-duracion: "25 min"
+nivel: 2
+duracion: "30 min"
 lectura: "[Hamming (1997)](https://nuevasomosaguas.github.io/biblioteca.html#hamming1997art)"
-dificultad: "Iniciación"
+dificultad: "Intermedio"
 categories: [teoría de la información]
 description: "La letra del DNI no dice nada nuevo de nadie, y por eso caza cualquier cifra mal copiada; tres bits más bastan para corregirla."
 page-layout: full

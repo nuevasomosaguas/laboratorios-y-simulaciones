@@ -2,7 +2,7 @@
 title: "¿Es mucho un índice h de 4?"
 numero: 74
 nivel: 1
-duracion: "30 min"
+duracion: "25 min"
 lectura: "Hirsch (2005); Martín-Martín y otros (2021); [Campbell (1979)](https://nuevasomosaguas.github.io/biblioteca.html#campbell1979assessing)"
 dificultad: "Iniciación"
 categories: [estadística, sesgo de selección]

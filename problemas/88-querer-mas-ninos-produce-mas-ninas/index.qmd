@@ -1,10 +1,10 @@
 ---
 title: "¿Por qué querer más niños produce más niñas?"
 numero: 88
-nivel: 1
-duracion: "20 min"
+nivel: 2
+duracion: "25 min"
 lectura: "[Lave y March (1975/1993)](https://nuevasomosaguas.github.io/biblioteca.html#smaldino2023modeling); Goodman (1961); Sheps (1963)"
-dificultad: "Iniciación"
+dificultad: "Intermedio"
 categories: [paradojas de agregación, demografía]
 description: "Cada pareja sigue teniendo hijos hasta tener más niños que niñas. Con propensión constante la población queda al 50%, pero si cada pareja tiene la suya, dos de cada tres familias acaban con más niños y el país acaba con un 60% de niñas."
 page-layout: full

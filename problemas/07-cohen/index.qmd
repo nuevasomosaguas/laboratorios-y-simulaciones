@@ -1,11 +1,11 @@
 ---
 title: "¿Grande o significativo?"
 numero: 7
-nivel: 1
+nivel: 2
 duracion: "30 min"
 lectura: "[Cohen (1988)](https://nuevasomosaguas.github.io/biblioteca.html#dienes2008understanding)"
 semana: "[Semana 6](https://nuevasomosaguas.github.io/bootcamp/semanas/semana-06/)"
-dificultad: "Iniciación"
+dificultad: "Intermedio"
 categories: [estadística, sesgo de selección]
 description: "Un efecto puede ser estadísticamente significativo y, a la vez, casi irrelevante. Y al revés."
 page-layout: full

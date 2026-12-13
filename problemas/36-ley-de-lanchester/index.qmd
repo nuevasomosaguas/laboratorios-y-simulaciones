@@ -1,11 +1,11 @@
 ---
 title: "La ley de Lanchester"
 numero: 36
-nivel: 1
+nivel: 2
 duracion: "25 min"
 lectura: "[Epstein (1997)](https://nuevasomosaguas.github.io/biblioteca.html#strogatz2015nonlinear)"
 semana: "[Semana 5](https://nuevasomosaguas.github.io/bootcamp/semanas/semana-05/)"
-dificultad: "Iniciación"
+dificultad: "Intermedio"
 categories: [equilibrios y dinámica]
 description: "Con armas de fuego, el doble de soldados no vale el doble: vale el cuádruple. Por eso conviene dividir al enemigo."
 page-layout: full

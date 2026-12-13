@@ -1,11 +1,11 @@
 ---
 title: "¿Cuántas generaciones dura la cuna?"
 numero: 37
-nivel: 1
-duracion: "25 min"
+nivel: 2
+duracion: "30 min"
 lectura: "[Stachurski (2009)](https://nuevasomosaguas.github.io/biblioteca.html#strogatz2015nonlinear)"
 semana: "[Semana 11](https://nuevasomosaguas.github.io/bootcamp/semanas/semana-11/)"
-dificultad: "Iniciación"
+dificultad: "Intermedio"
 categories: [desigualdad, equilibrios y dinámica]
 description: "Dos países con la misma desigualdad a la larga: en uno, la cuna se olvida en dos generaciones; en el otro, en seis."
 page-layout: full

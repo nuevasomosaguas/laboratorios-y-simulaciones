@@ -1,10 +1,10 @@
 ---
 title: "Contra el matiz"
 numero: 73
-nivel: 2
+nivel: 3
 duracion: "40 min"
 lectura: "Healy (2017); [Mullainathan y Spiess (2017)](https://nuevasomosaguas.github.io/biblioteca.html#angrist2009mostly); [Cinelli, Forney y Pearl (2024)](https://nuevasomosaguas.github.io/biblioteca.html#pearl2016causal)"
-dificultad: "Intermedio"
+dificultad: "Avanzado"
 categories: [inferencia causal, estadística]
 description: "Una regresión con 35 variables explica más que ninguna y dice que estudiar no sirve de nada. El LASSO la simplifica y predice mejor, pero dice lo mismo. Solo un grafo causal sabe qué variables sobran."
 page-layout: full

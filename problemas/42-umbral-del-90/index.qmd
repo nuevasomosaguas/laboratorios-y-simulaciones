@@ -2,7 +2,7 @@
 title: "El umbral del 90%"
 numero: 42
 nivel: 1
-duracion: "30 min"
+duracion: "25 min"
 lectura: "[Herndon, Ash y Pollin (2014)](https://nuevasomosaguas.github.io/biblioteca.html#ioannidis2005why)"
 dificultad: "Iniciación"
 categories: [estadística, sesgo de selección]

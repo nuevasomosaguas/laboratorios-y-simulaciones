@@ -1,11 +1,11 @@
 ---
 title: "Peces, guerra y depredadores"
 numero: 17
-nivel: 2
+nivel: 3
 duracion: "40 min"
 lectura: "[Volterra (1926)](https://nuevasomosaguas.github.io/biblioteca.html#turchin2009secular)"
 semana: "[Semana 5](https://nuevasomosaguas.github.io/bootcamp/semanas/semana-05/)"
-dificultad: "Intermedio"
+dificultad: "Avanzado"
 categories: [biología, equilibrios y dinámica]
 description: "Durante la Primera Guerra Mundial se pescó menos en el Adriático, y en los mercados aumentó la proporción de peces depredadores. ¿Por qué?"
 page-layout: full
