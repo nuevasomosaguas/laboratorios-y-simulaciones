@@ -1,0 +1,280 @@
+---
+title: "Nadie va ya, está demasiado lleno"
+numero: 87
+nivel: 2
+duracion: "30 min"
+lectura: "Arthur (1994); Challet y Zhang (1997)"
+dificultad: "Intermedio"
+categories: [modelos de agentes, equilibrios y dinámica, juegos y votación]
+description: "Cien personas deciden cada jueves si ir al bar El Farol. Si todas piensan igual, todas pierden; si cada una improvisa con seis reglas simples, la asistencia se clava en el aforo."
+page-layout: full
+# Los bloques {webr} se ejecutan en el navegador: al renderizar no hace falta ni R ni Python.
+engine: markdown
+---
+
+:::: {.laboratorio}
+
+::: {.enunciado}
+Todos los jueves tocaban música irlandesa en *El Farol*, un bar de Canyon Road en Santa Fe (Nuevo México). Al economista W. Brian Arthur le gustaba ir, salvo cuando se llenaba demasiado. En 1994 convirtió esa escena cotidiana (la misma que cualquier sitio de moda, restaurante o carretera en hora punta) en un problema que rompía la racionalidad deductiva clásica.
+
+Hay 100 parroquianos que deciden cada jueves, sin hablarse, si van al bar o se quedan en casa. La noche es agradable si acuden 60 personas o menos; con más de 60, el bar se satura y habría sido mejor quedarse en casa. Aquí toda creencia compartida se destruye a sí misma: si todos creen que irá poca gente, van los 100 y el bar revienta; si todos creen que se llenará, no va nadie y queda vacío.
+
+Para salir del bloqueo, Arthur dio a los parroquianos una «sopa de letras» de 60 reglas simples sobre el historial de jueves pasados: 12 reglas focales (lo mismo que hace 1 a 5 semanas, el espejo respecto a 50, medias de 2, 4 y 8 semanas, tendencia lineal y una fija en 50) en 5 versiones con sesgo de −12 a +12. Ninguna regla contiene el número 60. Cada persona recibe al azar $k$ reglas en su `bolsa`. Cada jueves:
+
+* Activa la regla de su bolsa que acumule menor error reciente y va al bar si esa regla pronostica como mucho `aforo` (60).
+* Al ver la asistencia real, actualiza el error reciente de las 60 reglas con una media móvil exponencial: $(1 - \alpha)\,\text{error} + \alpha\,|\text{pred} - \text{asistencia}|$, con $\alpha = 0{,}08$.
+
+El historial inicial de 14 semanas (`44, 78, 56, 15, ... , 22, 35`) es el mismo que Arthur puso como ejemplo en su artículo de 1994.
+
+**Tu tarea.**
+
+1. Completa `elegir_regla(bolsa, error)`: encuentra, para cada fila de `err_bolsa`, qué columna tiene el menor error reciente (rompiendo empates por la primera columna).
+2. Completa `actualizar_error(error, pred, asistencia, alpha = 0.08)`: actualiza el error reciente de cada regla con la media móvil exponencial del error absoluto.
+3. Ejecuta y compara las tres situaciones en la tabla y los dos gráficos: todos compartiendo una sola regla, cada uno con $k$ reglas distintas ($k = 3, 6, 12, 25, 60$) y la moneda independiente de Nash ($p = 0{,}60$). ¿Qué pasa al dar a todos el menú completo de 60 reglas?
+4. Cambia `aforo <- 60` por `aforo <- 40` y vuelve a ejecutar. Ninguna regla del catálogo sabe cuál es el aforo: ¿a qué media converge `k = 6`? Luego devuélvelo a `60`.
+
+::: {.callout-note collapse="true"}
+## Qué está pasando
+
+Cuando los 100 parroquianos comparten la misma regla («igual que la semana pasada»), el bar rebota entre 100 y 0 cada jueves. La media es 50,0, la desviación típica es 50,3 y la fracción de visitas que disfrutan la noche (`visitas_buenas`) es del 0%: cuando el bar está agradable no ha ido nadie, y cuando van los 100 está saturado.
+
+Con la ecología inductiva (`k = 6`), sin acuerdo previo y sin que el número 60 figure en ninguna regla, la asistencia media se clava en 59,2 y la desviación típica cae de 50,3 a 9,0. El 56% de los jueves el bar está agradable y el 50,0% de las visitas disfruta la noche (casi igual que el 50,6% de la moneda de Nash, cuya media es 60,1 y desviación típica 5,0). Además la ecología nunca se congela: cada semana cambian de regla activa unos 15 parroquianos, porque cualquier regla que acierta varias semanas seguidas atrae a demasiada gente y se quema sola.
+
+Dar a cada parroquiano más reglas del mismo catálogo empeora el resultado paso a paso. La desviación típica sube de 7,5 ($k = 3$) a 9,0 ($k = 6$), 10,7 ($k = 12$), 23,1 ($k = 25$) y 50,0 ($k = 60$), donde las visitas agradables vuelven a caer al 0%. Cuando todos disponen del mismo menú completo de 60 hipótesis y del mismo historial, todos eligen a la vez la misma regla ganadora y reconstruyen la creencia compartida que hunde el bar. La diversidad de reglas y la racionalidad acotada son lo que mantiene estable el sistema.
+
+Al cambiar `aforo` a 40 (sin tocar el catálogo de reglas), la media de `k = 6` baja sola a 40,1 (desviación típica 11,8). A diferencia de una moneda fijada de antemano en $p = 0{,}60$, la ecología inductiva descubre el aforo sobre la marcha.
+
+En 1997, Damien Challet y Yi-Cheng Zhang destilaron El Farol en el **juego de la minoría** (*Minority Game*), que explica mercados financieros, rutas de tráfico y modas donde gana quien evita a la multitud. Es el reverso exacto de [*Profecías que se cumplen, un poco*](../54-profecias-que-se-cumplen/) (allí la creencia compartida se refuerza sola; aquí se destruye sola) y de [*¿Por qué R es como es?*](../69-por-que-r-es-como-es/) (el otro clásico de Brian Arthur, de 1989, sobre rendimientos crecientes y bloqueo).
+
+Arthur, W. B. (1994). Inductive reasoning and bounded rationality. *American Economic Review*, 84(2), 406–411.
+
+Challet, D. y Zhang, Y.-C. (1997). Emergence of cooperation and organization in an evolutionary game. *Physica A: Statistical Mechanics and its Applications*, 246(3–4), 407–418.
+:::
+:::
+
+::: {.ejercicio}
+```{webr}
+#| exercise: elfarol
+#| caption: "Tu código"
+# Historial inicial de 14 jueves del artículo de Arthur (1994)
+inicial <- c(44, 78, 56, 15, 23, 67, 84, 34, 45, 76, 40, 56, 22, 35)
+
+# 12 reglas focales de Arthur (ninguna contiene el 60) en 5 versiones de sesgo -> 60 reglas
+focales <- function(h) {
+  n <- length(h)
+  ult <- h[n]
+  c(ult, h[n - 1], h[n - 2], h[n - 3], h[n - 4],
+    100 - ult, 100 - mean(h[(n - 3):n]),
+    mean(h[(n - 1):n]), mean(h[(n - 3):n]), mean(h[(n - 7):n]),
+    2 * ult - h[n - 1], 50)
+}
+predecir <- function(h) {
+  pmin(100, pmax(0, as.vector(outer(focales(h), c(-12, -6, 0, 6, 12), "+"))))
+}
+
+# 1. Cada parroquiano activa la regla de su bolsa con menor error reciente
+elegir_regla <- function(bolsa, error) {
+  err_bolsa <- matrix(error[bolsa], nrow = nrow(bolsa))
+  mejor <- ______
+  bolsa[cbind(seq_len(nrow(bolsa)), mejor)]
+}
+
+# 2. Error reciente de cada regla: media móvil exponencial del error absoluto
+actualizar_error <- function(error, pred, asistencia, alpha = 0.08) {
+  ______
+}
+
+simular <- function(bolsa, semanas = 100, aforo = 60, alpha = 0.08) {
+  h <- inicial
+  asistencia <- numeric(semanas)
+  error <- rep(0, 60)
+  for (t in seq_len(semanas)) {
+    pred <- predecir(h)
+    regla <- elegir_regla(bolsa, error)
+    asis <- sum(pred[regla] <= aforo)
+    asistencia[t] <- asis
+    error <- actualizar_error(error, pred, asis, alpha)
+    h <- c(h, asis)
+  }
+  asistencia
+}
+
+metricas <- function(a, aforo = 60) {
+  c(media = mean(a), dt = sd(a),
+    noches_buenas = mean(a <= aforo),
+    visitas_buenas = if (sum(a) > 0) sum(a[a <= aforo]) / sum(a) else 0)
+}
+bolsa_azar <- function(k) matrix(replicate(100, sample(1:60, k)), nrow = 100, byrow = TRUE)
+
+aforo <- 60
+a_comp <- simular(matrix(1L, 100, 1), aforo = aforo)
+ks <- c(3, 6, 12, 25, 60)
+series <- lapply(ks, function(k) {
+  set.seed(1994)
+  simular(bolsa_azar(k), aforo = aforo)
+})
+names(series) <- paste0("k = ", ks)
+set.seed(1994)
+a_nash <- rbinom(100, 100, aforo / 100)
+
+tabla <- rbind(
+  "Compartida (1 regla)" = metricas(a_comp, aforo),
+  t(sapply(series, metricas, aforo = aforo)),
+  "Moneda de Nash"       = metricas(a_nash, aforo)
+)
+
+par(mfrow = c(1, 2), mar = c(4.5, 4, 3, 1))
+plot(series[["k = 60"]], type = "l", col = "#e6b0aa", ylim = c(0, 100),
+     xlab = "Jueves", ylab = "Asistentes", main = "El Farol semana a semana")
+lines(series[["k = 6"]], lwd = 2, col = "#18bc9c")
+abline(h = aforo, lty = 2, col = "grey40")
+legend("bottomright", c("Inductivos (k = 6)", "Todos las 60 (k = 60)"),
+       col = c("#18bc9c", "#e6b0aa"), lwd = c(2, 1), bty = "n", cex = 0.85)
+
+barplot(tabla[paste0("k = ", ks), "dt"], names.arg = ks, ylim = c(0, 55),
+        col = "grey30", border = NA, xlab = "Reglas por persona (k)",
+        ylab = "Desviación típica", main = "Más reglas comunes, más caos")
+abline(h = tabla["Moneda de Nash", "dt"], lty = 2, col = "#18bc9c", lwd = 1.5)
+
+round(tabla, 3)
+```
+
+```{webr}
+#| exercise: elfarol
+#| solution: true
+inicial <- c(44, 78, 56, 15, 23, 67, 84, 34, 45, 76, 40, 56, 22, 35)
+
+focales <- function(h) {
+  n <- length(h)
+  ult <- h[n]
+  c(ult, h[n - 1], h[n - 2], h[n - 3], h[n - 4],
+    100 - ult, 100 - mean(h[(n - 3):n]),
+    mean(h[(n - 1):n]), mean(h[(n - 3):n]), mean(h[(n - 7):n]),
+    2 * ult - h[n - 1], 50)
+}
+predecir <- function(h) {
+  pmin(100, pmax(0, as.vector(outer(focales(h), c(-12, -6, 0, 6, 12), "+"))))
+}
+
+elegir_regla <- function(bolsa, error) {
+  err_bolsa <- matrix(error[bolsa], nrow = nrow(bolsa))
+  mejor <- max.col(-err_bolsa, ties.method = "first")
+  bolsa[cbind(seq_len(nrow(bolsa)), mejor)]
+}
+
+actualizar_error <- function(error, pred, asistencia, alpha = 0.08) {
+  (1 - alpha) * error + alpha * abs(pred - asistencia)
+}
+
+simular <- function(bolsa, semanas = 100, aforo = 60, alpha = 0.08) {
+  h <- inicial
+  asistencia <- numeric(semanas)
+  error <- rep(0, 60)
+  for (t in seq_len(semanas)) {
+    pred <- predecir(h)
+    regla <- elegir_regla(bolsa, error)
+    asis <- sum(pred[regla] <= aforo)
+    asistencia[t] <- asis
+    error <- actualizar_error(error, pred, asis, alpha)
+    h <- c(h, asis)
+  }
+  asistencia
+}
+
+metricas <- function(a, aforo = 60) {
+  c(media = mean(a), dt = sd(a),
+    noches_buenas = mean(a <= aforo),
+    visitas_buenas = if (sum(a) > 0) sum(a[a <= aforo]) / sum(a) else 0)
+}
+bolsa_azar <- function(k) matrix(replicate(100, sample(1:60, k)), nrow = 100, byrow = TRUE)
+
+aforo <- 60
+a_comp <- simular(matrix(1L, 100, 1), aforo = aforo)
+ks <- c(3, 6, 12, 25, 60)
+series <- lapply(ks, function(k) {
+  set.seed(1994)
+  simular(bolsa_azar(k), aforo = aforo)
+})
+names(series) <- paste0("k = ", ks)
+set.seed(1994)
+a_nash <- rbinom(100, 100, aforo / 100)
+
+tabla <- rbind(
+  "Compartida (1 regla)" = metricas(a_comp, aforo),
+  t(sapply(series, metricas, aforo = aforo)),
+  "Moneda de Nash"       = metricas(a_nash, aforo)
+)
+
+par(mfrow = c(1, 2), mar = c(4.5, 4, 3, 1))
+plot(series[["k = 60"]], type = "l", col = "#e6b0aa", ylim = c(0, 100),
+     xlab = "Jueves", ylab = "Asistentes", main = "El Farol semana a semana")
+lines(series[["k = 6"]], lwd = 2, col = "#18bc9c")
+abline(h = aforo, lty = 2, col = "grey40")
+legend("bottomright", c("Inductivos (k = 6)", "Todos las 60 (k = 60)"),
+       col = c("#18bc9c", "#e6b0aa"), lwd = c(2, 1), bty = "n", cex = 0.85)
+
+barplot(tabla[paste0("k = ", ks), "dt"], names.arg = ks, ylim = c(0, 55),
+        col = "grey30", border = NA, xlab = "Reglas por persona (k)",
+        ylab = "Desviación típica", main = "Más reglas comunes, más caos")
+abline(h = tabla["Moneda de Nash", "dt"], lty = 2, col = "#18bc9c", lwd = 1.5)
+
+round(tabla, 3)
+```
+
+```{webr}
+#| exercise: elfarol
+#| check: true
+e <- .envir_result
+f_reg <- e$elegir_regla
+f_err <- e$actualizar_error
+coma <- function(x, d = 1) format(round(x, d), nsmall = d, decimal.mark = ",")
+val <- function(expr) tryCatch(as.numeric(expr), error = function(err) NA_real_)
+
+b_p <- matrix(c(3L, 1L, 2L, 4L), nrow = 2, byrow = TRUE)
+err_p <- c(10, 2, 5, 8)
+res_reg <- val(f_reg(b_p, err_p))
+res_emp <- val(f_reg(matrix(c(4L, 2L), nrow = 1), c(1, 5, 1, 5)))
+res_una <- val(f_reg(matrix(c(2L, 3L), ncol = 1), c(10, 2, 5)))
+
+if (!is.function(f_reg) || !is.function(f_err)) {
+  list(correct = FALSE, message = "No encuentro elegir_regla() o actualizar_error().")
+} else if (identical(res_reg, c(1, 4))) {
+  list(correct = FALSE, message = "elegir_regla() está eligiendo la regla con mayor error en vez de la de menor error.")
+} else if (!isTRUE(all.equal(res_reg, c(3, 2)))) {
+  list(correct = FALSE, message = paste0(
+    "Con dos personas —una con reglas (3, 1) y errores (5, 10), y otra con reglas (2, 4) y errores (2, 8)—, ",
+    "elegir_regla() debería devolver c(3, 2) y devuelve ", toString(res_reg), "."))
+} else if (!isTRUE(all.equal(res_emp, 4))) {
+  list(correct = FALSE, message = "En un empate entre dos reglas de la bolsa, elegir_regla() debe quedarse con la primera columna.")
+} else if (!isTRUE(all.equal(res_una, c(2, 3)))) {
+  list(correct = FALSE, message = "elegir_regla() también tiene que funcionar cuando cada persona tiene una sola regla (bolsa de 1 columna).")
+} else if (!isTRUE(all.equal(val(f_err(c(10, 20), c(50, 70), 60, alpha = 0.2)), c(10, 18)))) {
+  list(correct = FALSE, message = paste0(
+    "Con error previo (10, 20), predicciones (50, 70), asistencia 60 y alpha = 0,2, ambas fallan en 10 por valor absoluto: ",
+    "actualizar_error() debería devolver c(10, 18) y da ", toString(round(val(f_err(c(10, 20), c(50, 70), 60, alpha = 0.2)), 2)),
+    ". Usa (1 - alpha) * error + alpha * abs(pred - asistencia)."))
+} else if (!isTRUE(all.equal(val(f_err(c(0, 10), c(40, 80), 60, alpha = 0.5)), c(10, 15)))) {
+  list(correct = FALSE, message = "actualizar_error() falla con error al cuadrado o al ignorar alpha: usa el error absoluto y el parámetro alpha.")
+} else {
+  tab <- e$tabla
+  m6 <- if (is.matrix(tab) && "k = 6" %in% rownames(tab)) coma(tab["k = 6", "media"]) else "59,2"
+  d6 <- if (is.matrix(tab) && "k = 6" %in% rownames(tab)) coma(tab["k = 6", "dt"]) else "9,0"
+  m60 <- if (is.matrix(tab) && "k = 60" %in% rownames(tab)) coma(tab["k = 60", "media"]) else "47,7"
+  d60 <- if (is.matrix(tab) && "k = 60" %in% rownames(tab)) coma(tab["k = 60", "dt"]) else "50,0"
+  list(correct = TRUE, message = paste0(
+    "¡Correcto! Con seis reglas por persona (k = 6), la asistencia media es ", m6, " y la desviación típica ", d6,
+    ". Cuando todos tienen las 60 reglas (k = 60), la media cae a ", m60, " y la desviación típica salta a ", d60,
+    ": saber todos lo mismo destruye la coordinación."))
+}
+```
+
+::: {.hint exercise="elfarol"}
+En `elegir_regla()`, `max.col(-err_bolsa, ties.method = "first")` (o `apply(err_bolsa, 1, which.min)`) devuelve la columna del mínimo en cada fila. En `actualizar_error()`, combina `(1 - alpha) * error` con `alpha * abs(pred - asistencia)`.
+:::
+
+::: {.solution exercise="elfarol"}
+`max.col(-err_bolsa, ties.method = "first")` en `elegir_regla()` y `(1 - alpha) * error + alpha * abs(pred - asistencia)` en `actualizar_error()`.
+:::
+:::
+
+::::
