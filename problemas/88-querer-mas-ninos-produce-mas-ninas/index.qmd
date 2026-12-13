@@ -1,0 +1,314 @@
+---
+title: "¿Por qué querer más niños produce más niñas?"
+numero: 88
+nivel: 1
+duracion: "20 min"
+lectura: "[Lave y March (1975/1993)](https://nuevasomosaguas.github.io/biblioteca.html#smaldino2023modeling); Goodman (1961); Sheps (1963)"
+dificultad: "Iniciación"
+categories: [paradojas de agregación, demografía]
+description: "Cada pareja sigue teniendo hijos hasta tener más niños que niñas. Con propensión constante la población queda al 50%, pero si cada pareja tiene la suya, dos de cada tres familias acaban con más niños y el país acaba con un 60% de niñas."
+page-layout: full
+# Los bloques {webr} se ejecutan en el navegador: al renderizar no hace falta ni R ni Python.
+engine: markdown
+---
+
+:::: {.laboratorio}
+
+::: {.enunciado}
+Imagina un país donde todas las parejas siguen la misma regla de parada: tienen hijos hasta lograr más niños que niñas (un empate no basta), con un tope biológico de `tope = 10` hijos. Charles Lave y James March (1975/1993) usan esta paradoja en el capítulo 3 de *An Introduction to Models in the Social Sciences* para ilustrar la *sorpresa*, uno de los tres criterios de belleza de un modelo. Una década antes, H. Weiler (1959), Leo Goodman (1961) y Mindel Sheps (1963) ya habían resuelto las matemáticas de estas reglas de parada.
+
+La simulación junta `n = 20.000` parejas en dos situaciones. En la primera, todas las parejas tienen la misma probabilidad de tener un niño en cada nacimiento ($p = 0{,}50$). En la segunda, la propensión biológica $p_i$ varía entre parejas de modo simétrico alrededor de $0{,}50$: la mitad tiene propensión $0{,}50 - \delta$ (más proclive a niñas) y la otra mitad $0{,}50 + \delta$ (más proclive a niños), con $\delta$ desde $0$ hasta $0{,}25$, además de una versión continua $\text{Beta}(2, 2)$ y una referencia sin regla de parada (4 hijos fijos por pareja con $\delta = 0{,}20$). Como cada pareja $i$ aporta $h_i$ hijos de los que en promedio $p_i h_i$ son niños, la proporción esperada de niños en el total de la población es la media de $p_i$ ponderada por el tamaño familiar $h_i$:
+
+$$\frac{\sum p_i h_i}{\sum h_i} = \bar{p} + \frac{\operatorname{Cov}(p, h)}{\bar{h}}$$
+
+**Tu tarea.**
+
+1. Completa `simular_familias(p, tope = 10)`: actualiza el vector lógico `activas` para que siga siendo `TRUE` en las parejas que todavía no tienen más niños que niñas.
+2. Completa `p_ponderada(p, hijos)`: devuelve la media de las propensiones `p` ponderada por el tamaño de cada familia `hijos`.
+3. Ejecuta y lee la tabla y los dos gráficos. Compara `Fijo (4 hijos)`, `d = 0,00` y `d = 0,20`: qué pasa con el porcentaje de familias con más niños (`fam_mas`), con el porcentaje de niños en la población (`pob_ninos`), con `p_pond` y con el número medio de hermanos de niños (`h_nino`) y niñas (`h_nina`).
+4. Cambia `tope <- 10` por `tope <- 20` y vuelve a ejecutar. Al dar más margen a las parejas para seguir intentándolo, ¿qué ocurre a la vez con `fam_mas` y con `pob_ninos` en `d = 0,20`? Luego devuélvelo a `10`.
+
+::: {.callout-note collapse="true"}
+## Qué está pasando
+
+Con 4 hijos fijos y propensión variable ($\delta = 0{,}20$), la población queda en el **49,8%** de niños (`p_pond` = **50,0%**), y niños y niñas tienen los mismos **3,00** hermanos de media. Con la regla de parada y propensión constante (`d = 0,00`, $p = 0{,}50$ para todos), el **75,7%** de las familias acaba con más niños que niñas (la mitad para con un solo niño en el primer parto). Aun así, la población total queda en el **50,2%** de niños (`p_pond` = **50,0%**): el **24,3%** de parejas que choca contra el tope de 10 hijos acumula tantas niñas que compensa a las familias pequeñas. Por el teorema de parada opcional, con $p$ constante ninguna regla de parada mueve la razón de sexos agregada (Goodman, 1961; Sheps, 1963).
+
+Cuando se juntan la regla de parada y la propensión variable, la proporción agregada cambia. Al subir $\delta$, la fracción de niños en la población cae paso a paso: **49,4%** ($\delta = 0{,}05$), **47,1%** ($\delta = 0{,}10$), **44,0%** ($\delta = 0{,}15$), **39,8%** ($\delta = 0{,}20$) y **35,3%** ($\delta = 0{,}25$). En `d = 0,20` ($p \in \{0{,}30,\, 0{,}70\}$), el **68,4%** de las familias (más de dos de cada tres) sigue teniendo más niños que niñas, pero el país acaba con un **60,2% de niñas** (unos 66 niños por cada 100 niñas). El gráfico derecho explica por qué: las parejas propensas a niños ($p = 0{,}70$) paran enseguida (el **70,0%** con un solo hijo, media de **2,23** hijos, solo el **3,9%** llega al tope) y aportan apenas el **24,9%** de los nacimientos; las propensas a niñas ($p = 0{,}30$) rara vez consiguen remontar (el **59,4%** choca contra el tope de 10 con una media de **2,37** niños y **7,63** niñas), alcanzan una media de **6,72** hijos y aportan el **75,1%** de todos los hijos del país. La media ponderada `p_pond` lo clava: $0{,}751 \times 30\% + 0{,}249 \times 70\% = 40{,}0\%$. La distribución continua `Beta(2, 2)` da el mismo vuelco: **67,9%** de familias con más niños, pero solo **38,4%** de niños en la población (`p_pond` = **38,4%**).
+
+Al subir el tope a `tope <- 20`, en `d = 0,00` más parejas logran parar antes del tope y `fam_mas` sube del **75,7%** al **82,7%**, pero la población sigue en el **50,1%** (`p_pond` = **50,0%**). En `d = 0,20`, en cambio, las dos curvas se abren en direcciones opuestas: `fam_mas` sube del **68,4%** al **70,7%** y `pob_ninos` cae aún más, del **39,8%** al **36,3%** (y en `Beta(2, 2)`, del **38,4%** al **34,7%**). Cuanto más margen tienen las parejas propensas a niñas para seguir buscando un varón extra, más hijas añaden al censo.
+
+Incluso cuando $p = 0{,}50$ es idéntico para todas las parejas (`d = 0,00`), las niñas crecen en familias mucho mayores que los niños: cada niño tiene de media **5,23** hermanos y cada niña **8,03** (**5,09** frente a **8,47** en `d = 0,20`). Kazuo Yamaguchi (1989) y Deepankar Basu y Robert De Jong (2010) demostraron este *efecto hermanos* y lo documentaron en el sur de Asia, el sudeste asiático y el norte de África: las reglas de parada con preferencia por varones dejan a las niñas en hogares más numerosos y con menos recursos por hijo aunque la razón de sexos al nacer siga cerca del 50%. Sobre si la propensión $p_i$ varía de verdad entre parejas humanas, el registro completo de Suecia (4.753.269 nacimientos; Zietsch et al., 2020) estimó una heredabilidad casi nula (cota superior del 0,2%), mientras un estudio longitudinal en Estados Unidos (58.007 mujeres y 146.064 embarazos; Wang et al., 2025) halló un ajuste beta-binomial modesto cuyo alcance sigue en debate. Con una dispersión biológica pequeña como `d = 0,05`, la regla de parada mueve el censo apenas unas décimas (del 50% al **49,4%**): las grandes desviaciones observadas en la razón de sexos al nacer proceden de selección prenatal, nunca de reglas de parada.
+
+La identidad $\frac{\sum p_i h_i}{\sum h_i} = \bar{p} + \frac{\operatorname{Cov}(p, h)}{\bar{h}}$ repite la misma lógica que [*La paradoja de Simpson en Berkeley*](../01-berkeley/) (ponderar grupos de tamaño distinto invierte la relación agregada) y [*El altruista que pierde en cada grupo y gana en el total*](../24-ecuacion-de-price/) (la ecuación de Price, que separa una media por grupos de la covarianza entre rasgo y tamaño).
+
+Basu, D. y De Jong, R. (2010). Son targeting fertility behavior: Some consequences and determinants. *Demography*, 47(2), 521–536.
+
+Goodman, L. A. (1961). Some possible effects of birth control on the human sex ratio. *Annals of Human Genetics*, 25(1), 75–81.
+
+Lave, C. A. y March, J. G. (1993 [1975]). *An Introduction to Models in the Social Sciences*. Lanham: University Press of America.
+
+Sheps, M. C. (1963). Effects on family size and sex ratio of preferences regarding the sex of children. *Population Studies*, 17(1), 66–72.
+
+Wang, S., Rosner, B. A., Huang, H., Rich-Edwards, J. W., Laden, F., Hart, J. E., Penney, K. L. y Chavarro, J. E. (2025). Is sex at birth a biological coin toss? Insights from a longitudinal and GWAS analysis. *Science Advances*, 11(29), eadu7402.
+
+Weiler, H. (1959). Sex ratio and birth control. *American Journal of Sociology*, 65(3), 298–299.
+
+Yamaguchi, K. (1989). A formal theory for male-preferring stopping rules of childbearing: Sex differences in birth order and in the number of siblings. *Demography*, 26(3), 451–465.
+
+Zietsch, B. P., Walum, H., Lichtenstein, P., Verweij, K. J. H. y Kuja-Halkola, R. (2020). No genetic contribution to variation in human offspring sex ratio: A total population study of 4.7 million births. *Proceedings of the Royal Society B*, 287(1921), 20192849.
+:::
+:::
+
+::: {.ejercicio}
+```{webr}
+#| exercise: parada
+#| caption: "Tu código"
+# 1. Regla de parada: cada pareja sigue teniendo hijos mientras no tenga más niños que niñas
+simular_familias <- function(p, tope = 10) {
+  n <- length(p)
+  ninos <- integer(n)
+  ninas <- integer(n)
+  activas <- rep(TRUE, n)
+  for (k in seq_len(tope)) {
+    if (!any(activas)) break
+    es_nino <- rbinom(sum(activas), 1, p[activas])
+    ninos[activas] <- ninos[activas] + es_nino
+    ninas[activas] <- ninas[activas] + (1L - es_nino)
+    activas <- ______
+  }
+  data.frame(p = p, ninos = ninos, ninas = ninas, hijos = ninos + ninas)
+}
+
+# 2. Proporción esperada de niños en la población: media de p ponderada por el tamaño familiar
+p_ponderada <- function(p, hijos) {
+  ______
+}
+
+resumir <- function(f) {
+  c(
+    pob_ninos = 100 * sum(f$ninos) / sum(f$hijos),
+    p_pond    = 100 * p_ponderada(f$p, f$hijos),
+    fam_mas   = 100 * mean(f$ninos > f$ninas),
+    hijos     = mean(f$hijos),
+    h_nino    = sum(f$ninos * (f$hijos - 1)) / sum(f$ninos),
+    h_nina    = sum(f$ninas * (f$hijos - 1)) / sum(f$ninas)
+  )
+}
+
+n <- 20000
+tope <- 10
+deltas <- c(0, 0.05, 0.10, 0.15, 0.20, 0.25)
+
+set.seed(1975)
+p_fijo <- rep(c(0.3, 0.7), each = n / 2)
+ninos_fijo <- rbinom(n, 4, p_fijo)
+f_fijo <- data.frame(p = p_fijo, ninos = ninos_fijo, ninas = 4L - ninos_fijo, hijos = rep(4L, n))
+
+fams <- lapply(deltas, function(d) {
+  set.seed(1975)
+  p <- rep(c(0.5 - d, 0.5 + d), each = n / 2)
+  simular_familias(p, tope = tope)
+})
+etiq_d <- paste0("d = ", format(deltas, nsmall = 2, decimal.mark = ","))
+names(fams) <- etiq_d
+
+set.seed(1975)
+f_beta <- simular_familias(rbeta(n, 2, 2), tope = tope)
+
+tabla <- rbind(
+  "Fijo (4 hijos)" = resumir(f_fijo),
+  t(sapply(fams, resumir)),
+  "Beta(2, 2)"     = resumir(f_beta)
+)
+
+par(mfrow = c(1, 2), mar = c(4.5, 4, 3, 1))
+td <- tabla[etiq_d, ]
+plot(deltas, td[, "fam_mas"], type = "b", pch = 19, lwd = 2, col = "#18bc9c",
+     ylim = c(20, 90), xlab = "Dispersión entre parejas (delta)",
+     ylab = "Porcentaje (%)", main = "Familias frente a población")
+lines(deltas, td[, "pob_ninos"], type = "b", pch = 19, lwd = 2, col = "#c0392b")
+lines(deltas, td[, "p_pond"], type = "p", pch = 1, cex = 1.4, col = "grey20")
+abline(h = 50, lty = 2, col = "grey50")
+legend("bottomleft",
+       c("Familias con más niños", "Niños en la población", "p ponderada por hijos"),
+       col = c("#18bc9c", "#c0392b", "grey20"),
+       lwd = c(2, 2, NA), pch = c(19, 19, 1), bty = "n", cex = 0.8)
+
+f20 <- fams[["d = 0,20"]]
+dist_tam <- rbind(
+  "p = 0,7" = 100 * tabulate(f20$hijos[f20$p == 0.7], nbins = tope) / sum(f20$p == 0.7),
+  "p = 0,3" = 100 * tabulate(f20$hijos[f20$p == 0.3], nbins = tope) / sum(f20$p == 0.3)
+)
+barplot(dist_tam, beside = TRUE, names.arg = seq_len(tope), ylim = c(0, 80),
+        col = c("#18bc9c", "#c0392b"), border = NA,
+        xlab = "Hijos por familia", ylab = "Parejas (%)",
+        main = "Tamaño familiar (d = 0,20)")
+legend("top", c("Propensas a niños (p = 0,7)", "Propensas a niñas (p = 0,3)"),
+       fill = c("#18bc9c", "#c0392b"), border = NA, bty = "n", cex = 0.8)
+
+round(tabla, 2)
+```
+
+```{webr}
+#| exercise: parada
+#| solution: true
+simular_familias <- function(p, tope = 10) {
+  n <- length(p)
+  ninos <- integer(n)
+  ninas <- integer(n)
+  activas <- rep(TRUE, n)
+  for (k in seq_len(tope)) {
+    if (!any(activas)) break
+    es_nino <- rbinom(sum(activas), 1, p[activas])
+    ninos[activas] <- ninos[activas] + es_nino
+    ninas[activas] <- ninas[activas] + (1L - es_nino)
+    activas <- ninos <= ninas
+  }
+  data.frame(p = p, ninos = ninos, ninas = ninas, hijos = ninos + ninas)
+}
+
+p_ponderada <- function(p, hijos) {
+  sum(p * hijos) / sum(hijos)
+}
+
+resumir <- function(f) {
+  c(
+    pob_ninos = 100 * sum(f$ninos) / sum(f$hijos),
+    p_pond    = 100 * p_ponderada(f$p, f$hijos),
+    fam_mas   = 100 * mean(f$ninos > f$ninas),
+    hijos     = mean(f$hijos),
+    h_nino    = sum(f$ninos * (f$hijos - 1)) / sum(f$ninos),
+    h_nina    = sum(f$ninas * (f$hijos - 1)) / sum(f$ninas)
+  )
+}
+
+n <- 20000
+tope <- 10
+deltas <- c(0, 0.05, 0.10, 0.15, 0.20, 0.25)
+
+set.seed(1975)
+p_fijo <- rep(c(0.3, 0.7), each = n / 2)
+ninos_fijo <- rbinom(n, 4, p_fijo)
+f_fijo <- data.frame(p = p_fijo, ninos = ninos_fijo, ninas = 4L - ninos_fijo, hijos = rep(4L, n))
+
+fams <- lapply(deltas, function(d) {
+  set.seed(1975)
+  p <- rep(c(0.5 - d, 0.5 + d), each = n / 2)
+  simular_familias(p, tope = tope)
+})
+etiq_d <- paste0("d = ", format(deltas, nsmall = 2, decimal.mark = ","))
+names(fams) <- etiq_d
+
+set.seed(1975)
+f_beta <- simular_familias(rbeta(n, 2, 2), tope = tope)
+
+tabla <- rbind(
+  "Fijo (4 hijos)" = resumir(f_fijo),
+  t(sapply(fams, resumir)),
+  "Beta(2, 2)"     = resumir(f_beta)
+)
+
+par(mfrow = c(1, 2), mar = c(4.5, 4, 3, 1))
+td <- tabla[etiq_d, ]
+plot(deltas, td[, "fam_mas"], type = "b", pch = 19, lwd = 2, col = "#18bc9c",
+     ylim = c(20, 90), xlab = "Dispersión entre parejas (delta)",
+     ylab = "Porcentaje (%)", main = "Familias frente a población")
+lines(deltas, td[, "pob_ninos"], type = "b", pch = 19, lwd = 2, col = "#c0392b")
+lines(deltas, td[, "p_pond"], type = "p", pch = 1, cex = 1.4, col = "grey20")
+abline(h = 50, lty = 2, col = "grey50")
+legend("bottomleft",
+       c("Familias con más niños", "Niños en la población", "p ponderada por hijos"),
+       col = c("#18bc9c", "#c0392b", "grey20"),
+       lwd = c(2, 2, NA), pch = c(19, 19, 1), bty = "n", cex = 0.8)
+
+f20 <- fams[["d = 0,20"]]
+dist_tam <- rbind(
+  "p = 0,7" = 100 * tabulate(f20$hijos[f20$p == 0.7], nbins = tope) / sum(f20$p == 0.7),
+  "p = 0,3" = 100 * tabulate(f20$hijos[f20$p == 0.3], nbins = tope) / sum(f20$p == 0.3)
+)
+barplot(dist_tam, beside = TRUE, names.arg = seq_len(tope), ylim = c(0, 80),
+        col = c("#18bc9c", "#c0392b"), border = NA,
+        xlab = "Hijos por familia", ylab = "Parejas (%)",
+        main = "Tamaño familiar (d = 0,20)")
+legend("top", c("Propensas a niños (p = 0,7)", "Propensas a niñas (p = 0,3)"),
+       fill = c("#18bc9c", "#c0392b"), border = NA, bty = "n", cex = 0.8)
+
+round(tabla, 2)
+```
+
+```{webr}
+#| exercise: parada
+#| check: true
+e <- .envir_result
+f_sim <- e$simular_familias
+f_pond <- e$p_ponderada
+coma <- function(x, d = 1) format(round(x, d), nsmall = d, decimal.mark = ",")
+val <- function(expr) tryCatch(as.numeric(expr), error = function(err) NA_real_)
+
+f1 <- tryCatch(f_sim(rep(1, 5), tope = 6), error = function(err) NULL)
+f0 <- tryCatch(f_sim(rep(0, 5), tope = 6), error = function(err) NULL)
+set.seed(1975)
+fm <- tryCatch(f_sim(rep(0.5, 400), tope = 10), error = function(err) NULL)
+
+r1 <- val(f_pond(c(0.3, 0.7), c(6, 2)))
+r2 <- val(f_pond(c(0.2, 0.8, 0.5), c(1, 3, 6)))
+
+ok_df <- function(df, n) {
+  is.data.frame(df) && nrow(df) == n && all(c("p", "ninos", "ninas", "hijos") %in% names(df))
+}
+
+if (!is.function(f_sim) || !is.function(f_pond)) {
+  list(correct = FALSE, message = "No encuentro simular_familias() o p_ponderada().")
+} else if (!ok_df(f1, 5) || !ok_df(f0, 5) || !ok_df(fm, 400)) {
+  list(correct = FALSE, message = "simular_familias() da un error o no devuelve un data.frame con p, ninos, ninas y hijos.")
+} else if (all(f1$hijos == 6L) && all(f0$hijos == 1L)) {
+  list(correct = FALSE, message = "La condición en activas está invertida: TRUE debe marcar a las parejas que siguen teniendo hijos, no a las que paran.")
+} else if (!all(f1$ninos == 1L & f1$ninas == 0L)) {
+  list(correct = FALSE, message = "Con p = 1, todas las parejas tienen un niño en el primer parto y deben parar con 1 hijo (ninos = 1, ninas = 0).")
+} else if (!all(f0$ninos == 0L & f0$ninas == 6L)) {
+  list(correct = FALSE, message = "Con p = 0, ninguna pareja logra más niños que niñas y todas deben llegar al tope de 6 hijos.")
+} else {
+  antes <- fm$hijos < 10L
+  if (any(antes & fm$ninos < fm$ninas)) {
+    list(correct = FALSE, message = "simular_familias() está parando con menos niños que niñas (por ejemplo, al tener el primer niño).")
+  } else if (any(antes & fm$ninos == fm$ninas)) {
+    list(correct = FALSE, message = "simular_familias() está parando al empatar niños y niñas (por ejemplo, 1 niño y 1 niña): la regla exige tener más niños que niñas.")
+  } else if (!any(fm$hijos == 3L & fm$ninos == 2L & fm$ninas == 1L) || any(fm$hijos > 10L)) {
+    list(correct = FALSE, message = "La condición de parada de simular_familias() no se corresponde con parar al tener más niños que niñas ni respetar tope.")
+  } else if (isTRUE(all.equal(r1, 0.5))) {
+    list(correct = FALSE, message = "p_ponderada() está calculando la media simple (0,50) sin ponderar por hijos: con propensiones c(0,3, 0,7) y familias de c(6, 2) hijos debe devolver 0,40.")
+  } else if (!isTRUE(all.equal(r1, 0.4))) {
+    list(correct = FALSE, message = paste0(
+      "Con p = c(0,3, 0,7) y hijos = c(6, 2), p_ponderada() debe devolver 0,40 y devuelve ",
+      coma(r1, 2), "."))
+  } else if (!isTRUE(all.equal(r2, 0.56))) {
+    list(correct = FALSE, message = paste0(
+      "Con p = c(0,2, 0,8, 0,5) y hijos = c(1, 3, 6), p_ponderada() debe devolver 0,56 y devuelve ",
+      coma(r2, 2), "."))
+  } else {
+    tab <- e$tabla
+    f0_mas <- if (is.matrix(tab) && "d = 0,00" %in% rownames(tab)) coma(tab["d = 0,00", "fam_mas"]) else "75,7"
+    p0_nin <- if (is.matrix(tab) && "d = 0,00" %in% rownames(tab)) coma(tab["d = 0,00", "pob_ninos"]) else "50,2"
+    f2_mas <- if (is.matrix(tab) && "d = 0,20" %in% rownames(tab)) coma(tab["d = 0,20", "fam_mas"]) else "68,4"
+    p2_nin <- if (is.matrix(tab) && "d = 0,20" %in% rownames(tab)) coma(tab["d = 0,20", "pob_ninos"]) else "39,8"
+    p2_nia <- if (is.matrix(tab) && "d = 0,20" %in% rownames(tab)) coma(100 - tab["d = 0,20", "pob_ninos"]) else "60,2"
+    list(correct = TRUE, message = paste0(
+      "¡Correcto! Con propensión constante (d = 0,00), el ", f0_mas,
+      "% de las familias tiene más niños, pero la población queda en el ", p0_nin,
+      "%. Con propensión variable (d = 0,20), el ", f2_mas,
+      "% de las familias acaba con más niños y, sin embargo, los niños son solo el ", p2_nin,
+      "% de la población (el ", p2_nia, "% son niñas)."))
+  }
+}
+```
+
+::: {.hint exercise="parada"}
+En `simular_familias()`, `activas` debe ser `TRUE` mientras `ninos` sea menor o igual que `ninas`. En `p_ponderada()`, multiplica cada `p` por su tamaño `hijos` y divide la suma entre el total de `hijos` (o usa `weighted.mean()`).
+:::
+
+::: {.solution exercise="parada"}
+`ninos <= ninas` en `simular_familias()` y `sum(p * hijos) / sum(hijos)` en `p_ponderada()`.
+:::
+:::
+
+::::
