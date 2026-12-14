@@ -1,0 +1,621 @@
+---
+title: "¿Cambiaron las personas o cambió el examen?"
+numero: 91
+nivel: 3
+dificultad: "Avanzado"
+duracion: "40 min"
+lectura: "[Beaujean (2014)](https://nuevasomosaguas.github.io/biblioteca.html#beaujean2014latent); [Haier (2017)](https://nuevasomosaguas.github.io/biblioteca.html#haier2017neuroscience); [Borsboom (2005)](https://nuevasomosaguas.github.io/biblioteca.html#beaujean2014latent); Wicherts et al. (2004)"
+categories: [estadística, paradojas de agregación]
+description: "Un factor g explica el 48,9% de la varianza de seis pruebas cognitivas. Sin invariancia escalar entre cohortes, el índice bruto inventa subidas y declives donde g no cambió y borra un avance real de 0,35 desviaciones típicas."
+page-layout: full
+# Los bloques {webr} se ejecutan en el navegador: al renderizar no hace falta ni R ni Python.
+engine: markdown
+---
+
+:::: {.laboratorio}
+
+::: {.enunciado}
+En 1987, James Flynn reunió datos de catorce países y documentó subidas de entre 5 y 25 puntos de CI en una sola generación. En 2004, Jelte Wicherts y su equipo sometieron cinco series históricas de tests de inteligencia (entre ellas el WAIS, el DAT y el RAKIT en Países Bajos, además de datos de Estonia y Dinamarca) a un análisis factorial confirmatorio multigrupo. Su resultado fue incómodo: los tests cambiaron sus propiedades de medida entre cohortes. Cuando sube o baja la nota media de un examen treinta años después, ¿cambiaron las personas o cambió lo que mide el examen?
+
+En 1904, Charles Spearman observó que las puntuaciones de pruebas mentales muy distintas (vocabulario, aritmética, analogías, razonamiento visual) correlacionan todas entre sí en sentido positivo: la **variedad positiva** (*positive manifold*). En una batería diversa, un único factor latente común, $g$, suele explicar entre el 40% y el 50% de la varianza total (Carroll, 1993; Haier, 2017). El modelo de un factor escribe cada subtest $j \in \{1, \dots, p\}$ de la persona $i$ en la cohorte $k \in \{1, 2\}$ como:
+
+$$y_{ij}^{(k)} = \tau_j^{(k)} + \lambda_j^{(k)}\,g_i^{(k)} + \varepsilon_{ij}^{(k)}, \qquad g_i^{(k)} \sim \mathcal{N}(\kappa^{(k)}, \psi^{(k)}), \qquad \varepsilon_{ij}^{(k)} \sim \mathcal{N}(0, \theta_j^{(k)}).$$
+
+Aquí $\lambda_j$ es la **carga** del subtest sobre $g$, $\tau_j$ es su **intercepto** (el nivel esperado cuando $g = 0$) y $\theta_j$ es la varianza única (habilidad específica más error de medida). Con errores independientes, la matriz de covarianzas implicada es:
+
+$$\Sigma^{(k)} = \psi^{(k)}\,\lambda^{(k)}{\lambda^{(k)}}^\top + \operatorname{diag}(\theta^{(k)}).$$
+
+Las entradas fuera de la diagonal ($\psi\lambda_j\lambda_m > 0$) explican por qué todo correlaciona con todo; la diagonal reparte cada subtest entre varianza común ($\psi\lambda_j^2$) y varianza única ($\theta_j$).
+
+Para comparar dos cohortes sobre $g$ hace falta subir tres peldaños, contrastados por máxima verosimilitud con la prueba de razón de verosimilitudes ($\Delta\chi^2$) y la caída del índice de ajuste comparativo ($\Delta\text{CFI}$, con umbral práctico de $-0{,}010$ en Chen, 2007):
+
+* **Configural:** un único factor $g$ ajusta bien en cada cohorte por separado ($\kappa^{(1)} = \kappa^{(2)} = 0$, $\psi^{(1)} = \psi^{(2)} = 1$).
+* **Métrica:** las cargas coinciden ($\lambda^{(1)} = \lambda^{(2)} = \lambda$, dejando libre $\psi^{(2)}$). Garantiza la misma unidad de medida.
+* **Escalar:** además coinciden los interceptos ($\tau^{(1)} = \tau^{(2)} = \tau$, dejando libre la media latente $\kappa = \kappa^{(2)}$). Solo aquí tiene sentido comparar medias de $g$ (Meredith, 1993; Beaujean, 2014).
+
+Si $\lambda$ y $\tau$ coinciden en ambas cohortes, la diferencia de medias observadas en cada subtest debe ser proporcional a su carga sobre $g$: $\Delta\bar{y}_j = \bar{y}_j^{(2)} - \bar{y}_j^{(1)} \approx \kappa\,\lambda_j$. Con varianza del ruido único $d_j = \theta_j^{(1)}/n_1 + \theta_j^{(2)}/n_2$ y pesos $w_j = 1/d_j$, la máxima verosimilitud sobre el conjunto de subtests ancla $A$ da la pendiente ponderada que pasa por el origen y su discrepancia cuadrática:
+
+$$\hat{\kappa} = \frac{\sum_{j \in A} w_j\,\lambda_j\,\Delta\bar{y}_j}{\sum_{j \in A} w_j\,\lambda_j^2}, \qquad Q = \sum_{j \in A} w_j\,(\Delta\bar{y}_j - \hat{\kappa}\,\lambda_j)^2.$$
+
+Si algunos subtests cambian de intercepto pero la mayoría sigue intacta, la **invariancia escalar parcial** (Byrne, Shavelson y Muthén, 1989) deja libres esos interceptos y ancla $\kappa$ en el resto. La simulación compara la cohorte 1 ($n = 2.000$ personas, 6 subtests: `matrices`, `analogias`, `vocabulario`, `aritmetica`, `cubos`, `claves`, con cargas $\lambda_0 = (0{,}82;\; 0{,}78;\; 0{,}74;\; 0{,}70;\; 0{,}66;\; 0{,}50)$ y $\theta_0 = 1 - \lambda_0^2$) frente a cinco escenarios:
+
+* `1. Cambio real en g`: $\kappa_{\text{real}} = 0{,}45$, sin sesgos de medida.
+* `2. Ilusión al alza`: $\kappa_{\text{real}} = 0$, pero `matrices` (+0,75) y `claves` (+0,65) suben de intercepto por familiaridad con el formato.
+* `3. Declive aparente`: $\kappa_{\text{real}} = 0$, pero `vocabulario` (−0,65) y `aritmetica` (−0,55) bajan de intercepto tras un cambio curricular.
+* `4. Ruptura métrica`: $\kappa_{\text{real}} = 0$, el entrenamiento específico hunde las cargas de `matrices` (de 0,82 a 0,40) y `claves` (de 0,50 a 0,20) mientras infla sus interceptos (+0,60 y +0,40).
+* `5. Real + sesgo op.`: $\kappa_{\text{real}} = 0{,}35$, pero `vocabulario` (−0,75) y `aritmetica` (−0,65) caen en sentido contrario.
+
+**Tu tarea.**
+
+1. Completa `sigma_factor(lambda, theta, psi = 1)` con $\Sigma = \psi\,\lambda\lambda^\top + \operatorname{diag}(\theta)$.
+2. Completa `salto_escalar(dy, lambda, d, ancla)` para devolver `c(kappa = ..., Q = ...)` con la pendiente ponderada por el origen y la discrepancia $Q$ sobre los subtests `ancla`, usando los vectores `w`, `l` e `y` ya filtrados.
+3. Ejecuta el bloque y lee la tabla y los dos gráficos. Compara el índice bruto (`d_bruto`), la estimación escalar forzada (`k_esc`) y la escalar parcial (`k_parc`) en los cinco escenarios, junto a las alertas `dchi2_m`, `dcfi_m`, `dchi2_e` y `dcfi_e`.
+4. En el escenario 2, cambia `sesgo_alza` por `0.45 * lambda0` (sesgo de intercepto proporcional a las cargas, con `k_real = 0`) y vuelve a ejecutar. ¿Detecta la prueba escalar ese sesgo? Prueba también `rep(0.50, 6)` (sesgo plano idéntico en los seis subtests) y compara. Después devuelve `sesgo_alza` a su valor original.
+
+::: {.callout-note collapse="true"}
+## Qué está pasando
+
+En la cohorte 1, las quince correlaciones entre los seis subtests son positivas (entre **0,316** y **0,641**, con media **0,475**) y el factor común $g$ explica el **48,9%** de la varianza total (teórico 50,1%), dentro de la franja del 40%–50% que sintetizan Carroll (1993) y Haier (2017).
+
+Los cinco escenarios separan un cambio latente de un cambio en el instrumento:
+
+* `1. Cambio real en g`: pasan el ajuste configural ($\chi^2 = 15{,}42$, $gl = 18$, $\text{CFI} = 1{,}000$), la invariancia métrica ($\Delta\chi^2 = 3{,}91$, $p = 0{,}563$, $\Delta\text{CFI} = 0{,}000$) y la escalar ($\Delta\chi^2 = 4{,}95$, $p = 0{,}422$, $\Delta\text{CFI} = 0{,}000$). La pendiente escalar recupera `k_esc = 0,399` (frente al `0,45` real, dentro del error muestral con $n = 2.000$), mientras `d_bruto = 0,365` queda atenuado por el ruido único $\theta_j$.
+* `2. Ilusión al alza`: `d_bruto = 0,262` sugiere una subida clara (unos 4 puntos de CI) aunque `k_real = 0`. Configural ($\text{CFI} = 1{,}000$) y métrica ($\Delta\chi^2 = 0{,}70$, $p = 0{,}983$, $\Delta\text{CFI} = 0{,}000$) pasan sin avisar porque las correlaciones siguen intactas. Al imponer invariancia escalar, $\Delta\chi^2$ salta a **1.263,41** ($\Delta\text{CFI} = -0{,}140$, muy por debajo del umbral $-0{,}010$ de Chen, 2007). Forzar el modelo escalar sigue dando un falso **0,288**. Al liberar `matrices` y `claves` en la invariancia parcial, $\Delta\chi^2$ baja a **3,13** ($gl = 3$, $p = 0{,}372$) y devuelve `k_parc = −0,039`.
+* `3. Declive aparente`: `d_bruto = −0,301` anuncia un desplome cuando `k_real = 0`. La invariancia métrica pasa ($\Delta\chi^2 = 2{,}54$, $p = 0{,}771$); la escalar estalla ($\Delta\chi^2 = 962{,}53$, $\Delta\text{CFI} = -0{,}104$) y su estimación forzada miente (`−0,319`). Con invariancia parcial sobre los cuatro subtests estables, $\Delta\chi^2$ cae a **1,14** ($p = 0{,}767$) y `k_parc = −0,045`.
+* `4. Ruptura métrica`: el ajuste configural en cada cohorte por separado parece impecable ($\chi^2 = 21{,}80$, $gl = 18$, $\text{CFI} = 0{,}999$), pero la invariancia métrica se rompe de golpe ($\Delta\chi^2 = 304{,}30$, $\Delta\text{CFI} = -0{,}041$). Cuando el entrenamiento dirigido vacía la carga de `matrices` y `claves` sobre $g$ (la misma dinámica que [*Lo que se mide se corrompe*](../53-lo-que-se-mide-se-corrompe/)), la escala deja de ser común y no procede estimar `k_parc`.
+* `5. Real + sesgo op.`: una subida real de **0,35** en $g$ queda borrada en el índice bruto (`d_bruto = 0,016`) por la caída de intercepto en `vocabulario` y `aritmetica`. La invariancia métrica pasa ($\Delta\chi^2 = 6{,}52$, $p = 0{,}259$), la escalar estalla ($\Delta\chi^2 = 1.346{,}33$, $\Delta\text{CFI} = -0{,}147$, `k_esc = 0,094`), y la invariancia escalar parcial ($\Delta\chi^2 = 0{,}80$, $p = 0{,}850$) rescata el avance real: `k_parc = 0,362`.
+
+La prueba del paso 4 marca la frontera de identificación de este método. Con `sesgo_alza <- rep(0.50, 6)` (sesgo plano en los seis subtests y `k_real = 0`), la invariancia escalar todavía detecta el fallo en $\Delta\chi^2 = 55{,}39$ ($p < 10^{-10}$, con $\Delta\text{CFI} = -0{,}005$ y `k_esc = 0,634`), porque un desplazamiento plano no es proporcional a cargas distintas entre 0,50 y 0,82. Con `sesgo_alza <- 0.45 * lambda0`, $\Delta\chi^2$ baja a **7,77** ($p = 0{,}169$, $\Delta\text{CFI} = 0{,}000$) y `k_esc = 0,402` (`k_parc = 0,421`): la distribución observada es idéntica a un cambio real en $g$. La invariancia detecta sesgos diferenciales entre subtests, nunca un sesgo proporcional a todas las cargas.
+
+Quedan dos cautelas. Primero, ajustar un factor $g$ no demuestra por sí solo que exista una única pieza física dentro del cráneo: el modelo de **mutualismo** de van der Maas et al. (2006) genera la misma variedad positiva mediante interacciones recíprocas durante el desarrollo, y Borsboom (2005) recuerda que un modelo factorial solo valida un constructo si se comprueba cómo responde a intervenciones reales. Segundo, comparar cohortes en la práctica exige vigilar los efectos de edad y periodo ([*Edad, periodo y cohorte*](../30-edad-periodo-cohorte/)) y las diferencias ambientales que alteran la varianza total ([*¿Por qué igualar las escuelas sube la heredabilidad?*](../90-igualar-las-escuelas-sube-la-heredabilidad/)).
+
+Beaujean, A. A. (2014). *Latent Variable Modeling Using R: A Step-by-Step Guide*. New York: Routledge.
+
+Borsboom, D. (2005). *Measuring the Mind: Conceptual Issues in Contemporary Psychometrics*. Cambridge: Cambridge University Press.
+
+Byrne, B. M., Shavelson, R. J. y Muthén, B. (1989). Testing for the equivalence of factor covariance and mean structures: The issue of partial measurement invariance. *Psychological Bulletin*, 105(3), 456–466.
+
+Carroll, J. B. (1993). *Human Cognitive Abilities: A Survey of Factor-Analytic Studies*. Cambridge: Cambridge University Press.
+
+Chen, F. F. (2007). Sensitivity of goodness of fit indexes to lack of measurement invariance. *Structural Equation Modeling*, 14(3), 464–504.
+
+Flynn, J. R. (1987). Massive IQ gains in 14 nations: What IQ tests really measure. *Psychological Bulletin*, 101(2), 171–191.
+
+Haier, R. J. (2017). *The Neuroscience of Intelligence*. Cambridge: Cambridge University Press.
+
+Meredith, W. (1993). Measurement invariance, factor analysis and factorial invariance. *Psychometrika*, 58(4), 525–543.
+
+Spearman, C. (1904). «General intelligence,» objectively determined and measured. *American Journal of Psychology*, 15(2), 201–292.
+
+van der Maas, H. L. J., Dolan, C. V., Grasman, R. P. P. P., Wicherts, J. M., Huizenga, H. M. y Raijmakers, M. E. J. (2006). A dynamical model of general intelligence: The positive manifold of intelligence by mutualism. *Psychological Review*, 113(4), 842–861.
+
+Wicherts, J. M., Dolan, C. V., Hessen, D. J., Oosterveld, P., van Baal, G. C. M., Boomsma, D. I. y Span, M. M. (2004). Are intelligence tests measurement invariant over time? Investigating the nature of the Flynn effect. *Intelligence*, 32(5), 509–537.
+:::
+:::
+
+::: {.ejercicio}
+```{webr}
+#| exercise: invariancia
+#| caption: "Tu código"
+set.seed(2004)
+
+lambda0 <- c(matrices = 0.82, analogias = 0.78, vocabulario = 0.74,
+             aritmetica = 0.70, cubos = 0.66, claves = 0.50)
+theta0 <- 1 - lambda0^2
+tau0 <- setNames(rep(0, 6), names(lambda0))
+
+simular_cohorte <- function(n, tau, lambda, theta, kappa = 0, psi = 1) {
+  g <- rnorm(n, mean = kappa, sd = sqrt(psi))
+  E <- matrix(rnorm(n * length(lambda)), nrow = n)
+  Y <- outer(g, lambda) + sweep(E, 2, sqrt(theta), "*")
+  Y <- sweep(Y, 2, tau, "+")
+  colnames(Y) <- names(lambda)
+  Y
+}
+
+# 1. Matriz de covarianzas implicada por un factor: psi * lambda * lambda' + diag(theta)
+sigma_factor <- function(lambda, theta, psi = 1) {
+  ______
+}
+
+# 2. Salto latente (kappa) y discrepancia (Q) ponderados por 1/d en los subtests ancla
+salto_escalar <- function(dy, lambda, d, ancla = seq_along(lambda)) {
+  w <- 1 / d[ancla]
+  l <- lambda[ancla]
+  y <- dy[ancla]
+  ______
+  c(kappa = kappa, Q = Q)
+}
+
+f_cov <- function(S, logdetS, lambda, theta, psi = 1) {
+  Sig <- sigma_factor(lambda, theta, psi)
+  p <- length(lambda)
+  if (!is.matrix(Sig) || nrow(Sig) != p || ncol(Sig) != p) return(1e9)
+  R <- tryCatch(chol(Sig), error = function(e) NULL)
+  if (is.null(R)) return(1e9)
+  2 * sum(log(diag(R))) + sum(chol2inv(R) * S) - logdetS - p
+}
+
+ajustar_1g <- function(S, n) {
+  p <- ncol(S)
+  ld <- as.numeric(determinant(S, logarithm = TRUE)$modulus)
+  ev <- eigen(S, symmetric = TRUE)
+  lam0 <- ev$vectors[, 1] * sqrt(max(ev$values[1] - 0.5, 0.2))
+  if (lam0[1] < 0) lam0 <- -lam0
+  th0 <- pmax(diag(S) - lam0^2, 0.05)
+  opt <- optim(c(lam0, th0), function(par) f_cov(S, ld, par[1:p], par[(p + 1):(2 * p)], 1),
+               method = "L-BFGS-B", lower = c(rep(-5, p), rep(0.01, p)),
+               upper = c(rep(5, p), rep(10, p)), control = list(factr = 1e6, maxit = 200))
+  lam <- opt$par[1:p]
+  if (lam[1] < 0) lam <- -lam
+  list(chi2 = n * opt$value, df = p * (p + 1) / 2 - 2 * p,
+       lam = lam, th = opt$par[(p + 1):(2 * p)])
+}
+
+mgcfa <- function(Y1, Y2, libres = character(0)) {
+  n1 <- nrow(Y1); n2 <- nrow(Y2); p <- ncol(Y1)
+  S1 <- cov(Y1) * (n1 - 1) / n1
+  S2 <- cov(Y2) * (n2 - 1) / n2
+  dy <- colMeans(Y2) - colMeans(Y1)
+  ld1 <- as.numeric(determinant(S1, logarithm = TRUE)$modulus)
+  ld2 <- as.numeric(determinant(S2, logarithm = TRUE)$modulus)
+
+  chi2_null <- n1 * (sum(log(diag(S1))) - ld1) + n2 * (sum(log(diag(S2))) - ld2)
+  df_null <- p * (p - 1)
+
+  c1 <- ajustar_1g(S1, n1)
+  c2 <- ajustar_1g(S2, n2)
+  chi2_conf <- c1$chi2 + c2$chi2
+  df_conf <- c1$df + c2$df
+
+  lo <- c(rep(-5, p), 0.05, rep(0.01, 2 * p))
+  hi <- c(rep(5, p), 10, rep(10, 2 * p))
+
+  ajustar_2g <- function(par_init, ancla = NULL) {
+    obj <- function(par) {
+      lam <- par[1:p]; psi2 <- par[p + 1]
+      th1 <- par[(p + 2):(2 * p + 1)]; th2 <- par[(2 * p + 2):(3 * p + 1)]
+      val <- n1 * f_cov(S1, ld1, lam, th1, 1) + n2 * f_cov(S2, ld2, lam, th2, psi2)
+      if (!is.null(ancla)) {
+        sal <- tryCatch(salto_escalar(dy, lam, th1 / n1 + th2 / n2, ancla), error = function(e) NULL)
+        val <- val + if (is.numeric(sal) && "Q" %in% names(sal) && is.finite(sal[["Q"]])) sal[["Q"]] else 1e9
+      }
+      val
+    }
+    opt <- optim(par_init, obj, method = "L-BFGS-B", lower = lo, upper = hi,
+                 control = list(factr = 1e6, maxit = 250))
+    lam <- opt$par[1:p]; psi2 <- opt$par[p + 1]
+    if (lam[1] < 0) lam <- -lam
+    th1 <- opt$par[(p + 2):(2 * p + 1)]; th2 <- opt$par[(2 * p + 2):(3 * p + 1)]
+    sal <- if (!is.null(ancla)) {
+      tryCatch(salto_escalar(dy, lam, th1 / n1 + th2 / n2, ancla), error = function(e) c(kappa = NA, Q = NA))
+    } else c(kappa = NA, Q = 0)
+    k_val <- if (is.numeric(sal) && "kappa" %in% names(sal)) sal[["kappa"]] else NA_real_
+    list(chi2 = opt$value, par = opt$par, lam = lam, psi2 = psi2, kappa = k_val)
+  }
+
+  met <- ajustar_2g(c(c1$lam, 1, c1$th, c2$th), ancla = NULL)
+  df_met <- df_conf + (p - 1)
+  esc <- ajustar_2g(met$par, ancla = seq_len(p))
+  df_esc <- df_met + (p - 1)
+
+  idx_lib <- match(libres, colnames(Y1))
+  idx_lib <- idx_lib[!is.na(idx_lib)]
+  parc <- if (length(idx_lib) > 0L) ajustar_2g(met$par, ancla = setdiff(seq_len(p), idx_lib)) else NULL
+
+  cfi <- function(chi2, df) 1 - max(chi2 - df, 0) / max(chi2_null - df_null, 1e-9)
+
+  list(
+    dchi2_m = met$chi2 - chi2_conf,
+    dcfi_m  = cfi(met$chi2, df_met) - cfi(chi2_conf, df_conf),
+    dchi2_e = esc$chi2 - met$chi2,
+    dcfi_e  = cfi(esc$chi2, df_esc) - cfi(met$chi2, df_met),
+    k_esc   = esc$kappa,
+    k_parc  = if (!is.null(parc)) parc$kappa else NA_real_,
+    lam_met = met$lam, dy = dy,
+    var_g   = sum(c1$lam^2) / sum(c1$lam^2 + c1$th)
+  )
+}
+
+n <- 2000
+Y1 <- simular_cohorte(n, tau0, lambda0, theta0, kappa = 0, psi = 1)
+
+sesgo_alza <- c(matrices = 0.75, analogias = 0, vocabulario = 0,
+                aritmetica = 0, cubos = 0, claves = 0.65)
+lam_ent <- c(0.40, 0.78, 0.74, 0.70, 0.66, 0.20)
+
+escenarios <- list(
+  "1. Cambio real en g" = list(
+    Y2 = simular_cohorte(n, tau0, lambda0, theta0, kappa = 0.45),
+    libres = character(0), k_real = 0.45
+  ),
+  "2. Ilusión al alza" = list(
+    Y2 = simular_cohorte(n, tau0 + sesgo_alza, lambda0, theta0, kappa = 0),
+    libres = c("matrices", "claves"), k_real = 0
+  ),
+  "3. Declive aparente" = list(
+    Y2 = simular_cohorte(n, tau0 + c(0, 0, -0.65, -0.55, 0, 0), lambda0, theta0, kappa = 0),
+    libres = c("vocabulario", "aritmetica"), k_real = 0
+  ),
+  "4. Ruptura métrica" = list(
+    Y2 = simular_cohorte(n, tau0 + c(0.60, 0, 0, 0, 0, 0.40), lam_ent, 1 - lam_ent^2, kappa = 0),
+    libres = character(0), k_real = 0
+  ),
+  "5. Real + sesgo op." = list(
+    Y2 = simular_cohorte(n, tau0 + c(0, 0, -0.75, -0.65, 0, 0), lambda0, theta0, kappa = 0.35),
+    libres = c("vocabulario", "aritmetica"), k_real = 0.35
+  )
+)
+
+d_bruto <- function(A, B) {
+  s1 <- rowMeans(A); s2 <- rowMeans(B)
+  (mean(s2) - mean(s1)) / sqrt(0.5 * (var(s1) + var(s2)))
+}
+
+ajustes <- lapply(escenarios, function(sc) mgcfa(Y1, sc$Y2, sc$libres))
+tabla <- t(mapply(function(sc, a) {
+  c(k_real = sc$k_real, d_bruto = d_bruto(Y1, sc$Y2),
+    dchi2_m = a$dchi2_m, dcfi_m = a$dcfi_m,
+    dchi2_e = a$dchi2_e, dcfi_e = a$dcfi_e,
+    k_esc = a$k_esc, k_parc = a$k_parc)
+}, escenarios, ajustes))
+
+par(mfrow = c(1, 2), mar = c(4.8, 4.2, 3, 1))
+
+lam1 <- ajustes[[1]]$lam_met
+dy1  <- ajustes[[1]]$dy
+lam2 <- ajustes[[2]]$lam_met
+dy2  <- ajustes[[2]]$dy
+etq  <- c("Mat", "Ana", "Voc", "Ari", "Cub", "Cla")
+yl1  <- range(c(-0.15, 0.82, dy1, dy2), na.rm = TRUE)
+plot(lam1, dy1, pch = 19, col = "#18bc9c", xlim = c(0.42, 0.90), ylim = yl1,
+     xlab = expression(paste("Carga en ", italic(g), " (", lambda, ")")),
+     ylab = expression(paste("Cambio de media (", Delta, bar(y), ")")),
+     main = "Real frente a ilusión al alza")
+abline(h = 0, lty = 3, col = "grey60")
+if (is.finite(tabla[1, "k_esc"])) abline(a = 0, b = tabla[1, "k_esc"], lty = 2, col = "#18bc9c", lwd = 1.8)
+points(lam2, dy2, pch = 17, col = "#c0392b")
+text(lam2[c(1, 6)], dy2[c(1, 6)], etq[c(1, 6)], pos = c(2, 4), cex = 0.78, col = "#c0392b")
+legend("topleft", c("1. Cambio real en g", "2. Ilusión al alza"),
+       col = c("#18bc9c", "#c0392b"), pch = c(19, 17), bty = "n", cex = 0.78)
+
+mat <- rbind(
+  Bruto   = tabla[, "d_bruto"],
+  Escalar = tabla[, "k_esc"],
+  Parcial = tabla[, "k_parc"]
+)
+yl2 <- range(c(-0.42, 0.56, mat, tabla[, "k_real"]), na.rm = TRUE) + c(-0.04, 0.08)
+if (all(is.finite(yl2))) {
+  x_bar <- barplot(mat, beside = TRUE, col = c("#95a5a6", "#2c3e50", "#18bc9c"), border = NA,
+                   ylim = yl2,
+                   names.arg = c("1. Real", "2. Alza", "3. Declive", "4. Métrica", "5. Opuesto"),
+                   ylab = "Cambio estimado (DE)", main = "Bruto, escalar y parcial", cex.names = 0.75)
+  abline(h = 0, col = "grey30")
+  segments(x_bar[1, ] - 0.5, tabla[, "k_real"], x_bar[3, ] + 0.5, tabla[, "k_real"],
+           col = "#c0392b", lwd = 2, lty = 2)
+  text(x_bar[3, 4], 0.05, "✗", col = "#c0392b", cex = 1.1)
+  legend("topright", c("Índice bruto (d)", "Escalar forzado", "Escalar parcial", "Verdad (k_real)"),
+         fill = c("#95a5a6", "#2c3e50", "#18bc9c", NA), border = NA,
+         lty = c(NA, NA, NA, 2), lwd = c(NA, NA, NA, 2),
+         col = c(NA, NA, NA, "#c0392b"), bty = "n", cex = 0.70)
+}
+
+cat("Varianza explicada por g en la cohorte 1:",
+    paste0(format(round(100 * ajustes[[1]]$var_g, 1), nsmall = 1, decimal.mark = ","), "%"), "\n")
+round(tabla, 3)
+```
+
+```{webr}
+#| exercise: invariancia
+#| solution: true
+set.seed(2004)
+
+lambda0 <- c(matrices = 0.82, analogias = 0.78, vocabulario = 0.74,
+             aritmetica = 0.70, cubos = 0.66, claves = 0.50)
+theta0 <- 1 - lambda0^2
+tau0 <- setNames(rep(0, 6), names(lambda0))
+
+simular_cohorte <- function(n, tau, lambda, theta, kappa = 0, psi = 1) {
+  g <- rnorm(n, mean = kappa, sd = sqrt(psi))
+  E <- matrix(rnorm(n * length(lambda)), nrow = n)
+  Y <- outer(g, lambda) + sweep(E, 2, sqrt(theta), "*")
+  Y <- sweep(Y, 2, tau, "+")
+  colnames(Y) <- names(lambda)
+  Y
+}
+
+sigma_factor <- function(lambda, theta, psi = 1) {
+  psi * tcrossprod(lambda) + diag(theta)
+}
+
+salto_escalar <- function(dy, lambda, d, ancla = seq_along(lambda)) {
+  w <- 1 / d[ancla]
+  l <- lambda[ancla]
+  y <- dy[ancla]
+  kappa <- sum(w * l * y) / sum(w * l^2)
+  Q <- sum(w * (y - kappa * l)^2)
+  c(kappa = kappa, Q = Q)
+}
+
+f_cov <- function(S, logdetS, lambda, theta, psi = 1) {
+  Sig <- sigma_factor(lambda, theta, psi)
+  p <- length(lambda)
+  if (!is.matrix(Sig) || nrow(Sig) != p || ncol(Sig) != p) return(1e9)
+  R <- tryCatch(chol(Sig), error = function(e) NULL)
+  if (is.null(R)) return(1e9)
+  2 * sum(log(diag(R))) + sum(chol2inv(R) * S) - logdetS - p
+}
+
+ajustar_1g <- function(S, n) {
+  p <- ncol(S)
+  ld <- as.numeric(determinant(S, logarithm = TRUE)$modulus)
+  ev <- eigen(S, symmetric = TRUE)
+  lam0 <- ev$vectors[, 1] * sqrt(max(ev$values[1] - 0.5, 0.2))
+  if (lam0[1] < 0) lam0 <- -lam0
+  th0 <- pmax(diag(S) - lam0^2, 0.05)
+  opt <- optim(c(lam0, th0), function(par) f_cov(S, ld, par[1:p], par[(p + 1):(2 * p)], 1),
+               method = "L-BFGS-B", lower = c(rep(-5, p), rep(0.01, p)),
+               upper = c(rep(5, p), rep(10, p)), control = list(factr = 1e6, maxit = 200))
+  lam <- opt$par[1:p]
+  if (lam[1] < 0) lam <- -lam
+  list(chi2 = n * opt$value, df = p * (p + 1) / 2 - 2 * p,
+       lam = lam, th = opt$par[(p + 1):(2 * p)])
+}
+
+mgcfa <- function(Y1, Y2, libres = character(0)) {
+  n1 <- nrow(Y1); n2 <- nrow(Y2); p <- ncol(Y1)
+  S1 <- cov(Y1) * (n1 - 1) / n1
+  S2 <- cov(Y2) * (n2 - 1) / n2
+  dy <- colMeans(Y2) - colMeans(Y1)
+  ld1 <- as.numeric(determinant(S1, logarithm = TRUE)$modulus)
+  ld2 <- as.numeric(determinant(S2, logarithm = TRUE)$modulus)
+
+  chi2_null <- n1 * (sum(log(diag(S1))) - ld1) + n2 * (sum(log(diag(S2))) - ld2)
+  df_null <- p * (p - 1)
+
+  c1 <- ajustar_1g(S1, n1)
+  c2 <- ajustar_1g(S2, n2)
+  chi2_conf <- c1$chi2 + c2$chi2
+  df_conf <- c1$df + c2$df
+
+  lo <- c(rep(-5, p), 0.05, rep(0.01, 2 * p))
+  hi <- c(rep(5, p), 10, rep(10, 2 * p))
+
+  ajustar_2g <- function(par_init, ancla = NULL) {
+    obj <- function(par) {
+      lam <- par[1:p]; psi2 <- par[p + 1]
+      th1 <- par[(p + 2):(2 * p + 1)]; th2 <- par[(2 * p + 2):(3 * p + 1)]
+      val <- n1 * f_cov(S1, ld1, lam, th1, 1) + n2 * f_cov(S2, ld2, lam, th2, psi2)
+      if (!is.null(ancla)) {
+        sal <- tryCatch(salto_escalar(dy, lam, th1 / n1 + th2 / n2, ancla), error = function(e) NULL)
+        val <- val + if (is.numeric(sal) && "Q" %in% names(sal) && is.finite(sal[["Q"]])) sal[["Q"]] else 1e9
+      }
+      val
+    }
+    opt <- optim(par_init, obj, method = "L-BFGS-B", lower = lo, upper = hi,
+                 control = list(factr = 1e6, maxit = 250))
+    lam <- opt$par[1:p]; psi2 <- opt$par[p + 1]
+    if (lam[1] < 0) lam <- -lam
+    th1 <- opt$par[(p + 2):(2 * p + 1)]; th2 <- opt$par[(2 * p + 2):(3 * p + 1)]
+    sal <- if (!is.null(ancla)) {
+      tryCatch(salto_escalar(dy, lam, th1 / n1 + th2 / n2, ancla), error = function(e) c(kappa = NA, Q = NA))
+    } else c(kappa = NA, Q = 0)
+    k_val <- if (is.numeric(sal) && "kappa" %in% names(sal)) sal[["kappa"]] else NA_real_
+    list(chi2 = opt$value, par = opt$par, lam = lam, psi2 = psi2, kappa = k_val)
+  }
+
+  met <- ajustar_2g(c(c1$lam, 1, c1$th, c2$th), ancla = NULL)
+  df_met <- df_conf + (p - 1)
+  esc <- ajustar_2g(met$par, ancla = seq_len(p))
+  df_esc <- df_met + (p - 1)
+
+  idx_lib <- match(libres, colnames(Y1))
+  idx_lib <- idx_lib[!is.na(idx_lib)]
+  parc <- if (length(idx_lib) > 0L) ajustar_2g(met$par, ancla = setdiff(seq_len(p), idx_lib)) else NULL
+
+  cfi <- function(chi2, df) 1 - max(chi2 - df, 0) / max(chi2_null - df_null, 1e-9)
+
+  list(
+    dchi2_m = met$chi2 - chi2_conf,
+    dcfi_m  = cfi(met$chi2, df_met) - cfi(chi2_conf, df_conf),
+    dchi2_e = esc$chi2 - met$chi2,
+    dcfi_e  = cfi(esc$chi2, df_esc) - cfi(met$chi2, df_met),
+    k_esc   = esc$kappa,
+    k_parc  = if (!is.null(parc)) parc$kappa else NA_real_,
+    lam_met = met$lam, dy = dy,
+    var_g   = sum(c1$lam^2) / sum(c1$lam^2 + c1$th)
+  )
+}
+
+n <- 2000
+Y1 <- simular_cohorte(n, tau0, lambda0, theta0, kappa = 0, psi = 1)
+
+sesgo_alza <- c(matrices = 0.75, analogias = 0, vocabulario = 0,
+                aritmetica = 0, cubos = 0, claves = 0.65)
+lam_ent <- c(0.40, 0.78, 0.74, 0.70, 0.66, 0.20)
+
+escenarios <- list(
+  "1. Cambio real en g" = list(
+    Y2 = simular_cohorte(n, tau0, lambda0, theta0, kappa = 0.45),
+    libres = character(0), k_real = 0.45
+  ),
+  "2. Ilusión al alza" = list(
+    Y2 = simular_cohorte(n, tau0 + sesgo_alza, lambda0, theta0, kappa = 0),
+    libres = c("matrices", "claves"), k_real = 0
+  ),
+  "3. Declive aparente" = list(
+    Y2 = simular_cohorte(n, tau0 + c(0, 0, -0.65, -0.55, 0, 0), lambda0, theta0, kappa = 0),
+    libres = c("vocabulario", "aritmetica"), k_real = 0
+  ),
+  "4. Ruptura métrica" = list(
+    Y2 = simular_cohorte(n, tau0 + c(0.60, 0, 0, 0, 0, 0.40), lam_ent, 1 - lam_ent^2, kappa = 0),
+    libres = character(0), k_real = 0
+  ),
+  "5. Real + sesgo op." = list(
+    Y2 = simular_cohorte(n, tau0 + c(0, 0, -0.75, -0.65, 0, 0), lambda0, theta0, kappa = 0.35),
+    libres = c("vocabulario", "aritmetica"), k_real = 0.35
+  )
+)
+
+d_bruto <- function(A, B) {
+  s1 <- rowMeans(A); s2 <- rowMeans(B)
+  (mean(s2) - mean(s1)) / sqrt(0.5 * (var(s1) + var(s2)))
+}
+
+ajustes <- lapply(escenarios, function(sc) mgcfa(Y1, sc$Y2, sc$libres))
+tabla <- t(mapply(function(sc, a) {
+  c(k_real = sc$k_real, d_bruto = d_bruto(Y1, sc$Y2),
+    dchi2_m = a$dchi2_m, dcfi_m = a$dcfi_m,
+    dchi2_e = a$dchi2_e, dcfi_e = a$dcfi_e,
+    k_esc = a$k_esc, k_parc = a$k_parc)
+}, escenarios, ajustes))
+
+par(mfrow = c(1, 2), mar = c(4.8, 4.2, 3, 1))
+
+lam1 <- ajustes[[1]]$lam_met
+dy1  <- ajustes[[1]]$dy
+lam2 <- ajustes[[2]]$lam_met
+dy2  <- ajustes[[2]]$dy
+etq  <- c("Mat", "Ana", "Voc", "Ari", "Cub", "Cla")
+yl1  <- range(c(-0.15, 0.82, dy1, dy2), na.rm = TRUE)
+plot(lam1, dy1, pch = 19, col = "#18bc9c", xlim = c(0.42, 0.90), ylim = yl1,
+     xlab = expression(paste("Carga en ", italic(g), " (", lambda, ")")),
+     ylab = expression(paste("Cambio de media (", Delta, bar(y), ")")),
+     main = "Real frente a ilusión al alza")
+abline(h = 0, lty = 3, col = "grey60")
+if (is.finite(tabla[1, "k_esc"])) abline(a = 0, b = tabla[1, "k_esc"], lty = 2, col = "#18bc9c", lwd = 1.8)
+points(lam2, dy2, pch = 17, col = "#c0392b")
+text(lam2[c(1, 6)], dy2[c(1, 6)], etq[c(1, 6)], pos = c(2, 4), cex = 0.78, col = "#c0392b")
+legend("topleft", c("1. Cambio real en g", "2. Ilusión al alza"),
+       col = c("#18bc9c", "#c0392b"), pch = c(19, 17), bty = "n", cex = 0.78)
+
+mat <- rbind(
+  Bruto   = tabla[, "d_bruto"],
+  Escalar = tabla[, "k_esc"],
+  Parcial = tabla[, "k_parc"]
+)
+yl2 <- range(c(-0.42, 0.56, mat, tabla[, "k_real"]), na.rm = TRUE) + c(-0.04, 0.08)
+if (all(is.finite(yl2))) {
+  x_bar <- barplot(mat, beside = TRUE, col = c("#95a5a6", "#2c3e50", "#18bc9c"), border = NA,
+                   ylim = yl2,
+                   names.arg = c("1. Real", "2. Alza", "3. Declive", "4. Métrica", "5. Opuesto"),
+                   ylab = "Cambio estimado (DE)", main = "Bruto, escalar y parcial", cex.names = 0.75)
+  abline(h = 0, col = "grey30")
+  segments(x_bar[1, ] - 0.5, tabla[, "k_real"], x_bar[3, ] + 0.5, tabla[, "k_real"],
+           col = "#c0392b", lwd = 2, lty = 2)
+  text(x_bar[3, 4], 0.05, "✗", col = "#c0392b", cex = 1.1)
+  legend("topright", c("Índice bruto (d)", "Escalar forzado", "Escalar parcial", "Verdad (k_real)"),
+         fill = c("#95a5a6", "#2c3e50", "#18bc9c", NA), border = NA,
+         lty = c(NA, NA, NA, 2), lwd = c(NA, NA, NA, 2),
+         col = c(NA, NA, NA, "#c0392b"), bty = "n", cex = 0.70)
+}
+
+cat("Varianza explicada por g en la cohorte 1:",
+    paste0(format(round(100 * ajustes[[1]]$var_g, 1), nsmall = 1, decimal.mark = ","), "%"), "\n")
+round(tabla, 3)
+```
+
+```{webr}
+#| exercise: invariancia
+#| check: true
+e <- .envir_result
+f_sig <- get0("sigma_factor", envir = e)
+f_sal <- get0("salto_escalar", envir = e)
+tab   <- get0("tabla", envir = e)
+coma  <- function(x, d = 3) format(round(x, d), nsmall = d, decimal.mark = ",")
+
+ok_mat <- function(m, p) is.matrix(m) && nrow(m) == p && ncol(m) == p && is.numeric(m) && !anyNA(m)
+
+if (!is.function(f_sig) || !is.function(f_sal)) {
+  list(correct = FALSE, message = "No encuentro sigma_factor() o salto_escalar() en tu código.")
+} else {
+  l_p  <- c(0.8, 0.6, 0.4)
+  th_p <- c(0.36, 0.64, 0.84)
+  S1 <- tryCatch(f_sig(l_p, th_p), error = function(err) NULL)
+  S2 <- tryCatch(f_sig(l_p, th_p, psi = 2), error = function(err) NULL)
+  esp1 <- tcrossprod(l_p) + diag(th_p)
+  esp2 <- 2 * tcrossprod(l_p) + diag(th_p)
+
+  dy_p <- c(0.80, 0.20, 0.10)
+  d_p  <- c(0.01, 0.04, 0.04)
+  w_p  <- 1 / d_p
+  k1_esp <- sum(w_p * l_p * dy_p) / sum(w_p * l_p^2)
+  Q1_esp <- sum(w_p * (dy_p - k1_esp * l_p)^2)
+
+  k_sin_w <- sum(l_p * dy_p) / sum(l_p^2)
+  k_media <- mean(dy_p)
+  k_con_int <- unname(coef(lm(dy_p ~ l_p, weights = w_p))[2])
+  k_denom <- sum(w_p * l_p * dy_p) / sum(w_p * l_p)
+  Q_sin_w <- sum((dy_p - k1_esp * l_p)^2)
+  Q_abs   <- sum(w_p * abs(dy_p - k1_esp * l_p))
+
+  r1 <- tryCatch(f_sal(dy_p, l_p, d_p), error = function(err) NULL)
+  r2 <- tryCatch(f_sal(c(5.0, 0.30, 0.20), l_p, c(0.01, 0.02, 0.02), ancla = c(2L, 3L)), error = function(err) NULL)
+
+  if (!ok_mat(S1, 3L) || !ok_mat(S2, 3L)) {
+    list(correct = FALSE, message = "sigma_factor() debe devolver una matriz numérica de p por p sin valores NA.")
+  } else if (isTRUE(all.equal(unname(S1), tcrossprod(l_p)))) {
+    list(correct = FALSE, message = "Falta sumar las varianzas únicas en la diagonal: diag(theta).")
+  } else if (isTRUE(all.equal(unname(S1), tcrossprod(l_p) + th_p))) {
+    list(correct = FALSE, message = "Sumaste el vector theta a toda la matriz por reciclaje: usa diag(theta) para ponerlo solo en la diagonal.")
+  } else if (max(abs(S1[row(S1) != col(S1)])) < 1e-8) {
+    list(correct = FALSE, message = "Las covarianzas fuera de la diagonal no pueden ser cero: usa el producto exterior psi * tcrossprod(lambda).")
+  } else if (isTRUE(all.equal(unname(S1), tcrossprod(l_p) + diag(th_p^2))) ||
+             isTRUE(all.equal(unname(S1), tcrossprod(l_p) + diag(sqrt(th_p))))) {
+    list(correct = FALSE, message = "theta ya es una varianza única, no una desviación típica: súmalo con diag(theta) sin elevar al cuadrado ni sacar raíz.")
+  } else if (!isTRUE(all.equal(unname(S1), esp1))) {
+    list(correct = FALSE, message = "Con psi = 1, sigma_factor() no coincide con lambda %*% t(lambda) + diag(theta).")
+  } else if (isTRUE(all.equal(unname(S2), unname(S1)))) {
+    list(correct = FALSE, message = "sigma_factor() ignora el argumento psi: la varianza latente psi multiplica al término común tcrossprod(lambda).")
+  } else if (isTRUE(all.equal(unname(S2), 2 * esp1))) {
+    list(correct = FALSE, message = "psi multiplica solo la parte común (tcrossprod(lambda)), no a diag(theta).")
+  } else if (!isTRUE(all.equal(unname(S2), esp2))) {
+    list(correct = FALSE, message = "Con psi = 2, sigma_factor() debe devolver 2 * tcrossprod(lambda) + diag(theta).")
+  } else if (!is.numeric(r1) || length(r1) != 2L || anyNA(r1) || !is.numeric(r2) || length(r2) != 2L || anyNA(r2)) {
+    list(correct = FALSE, message = "salto_escalar() debe devolver un vector numérico de longitud 2 sin NA.")
+  } else if (!all(c("kappa", "Q") %in% names(r1)) || !all(c("kappa", "Q") %in% names(r2))) {
+    list(correct = FALSE, message = "salto_escalar() debe devolver un vector con nombres kappa y Q.")
+  } else if (!isTRUE(all.equal(unname(r2[c("kappa", "Q")]), c(0.5, 0), tolerance = 1e-6))) {
+    list(correct = FALSE, message = "salto_escalar() debe usar los vectores ya filtrados w, l e y (sobre ancla), no dy, lambda y d completos.")
+  } else if (isTRUE(all.equal(unname(r1[["kappa"]]), k_sin_w, tolerance = 1e-6))) {
+    list(correct = FALSE, message = "Falta ponderar por w en kappa: cada subtest pesa 1/d[ancla] en el numerador y en el denominador.")
+  } else if (isTRUE(all.equal(unname(r1[["kappa"]]), k_media, tolerance = 1e-6))) {
+    list(correct = FALSE, message = "kappa no es la media de y: es la pendiente ponderada que pasa por el origen respecto a las cargas l.")
+  } else if (isTRUE(all.equal(unname(r1[["kappa"]]), k_con_int, tolerance = 1e-6))) {
+    list(correct = FALSE, message = "La recta de salto_escalar() debe pasar por el origen (sin intercepto): cuando lambda = 0, un cambio en g produce cambio cero.")
+  } else if (isTRUE(all.equal(unname(r1[["kappa"]]), k_denom, tolerance = 1e-6))) {
+    list(correct = FALSE, message = "En el denominador de kappa falta elevar l al cuadrado: es sum(w * l^2).")
+  } else if (!isTRUE(all.equal(unname(r1[["kappa"]]), k1_esp, tolerance = 1e-6))) {
+    list(correct = FALSE, message = paste0("En el caso de prueba, kappa debería dar ", coma(k1_esp), "."))
+  } else if (isTRUE(all.equal(unname(r1[["Q"]]), Q_sin_w, tolerance = 1e-6))) {
+    list(correct = FALSE, message = "Falta multiplicar por los pesos w en la discrepancia Q.")
+  } else if (isTRUE(all.equal(unname(r1[["Q"]]), Q_abs, tolerance = 1e-6))) {
+    list(correct = FALSE, message = "La discrepancia Q suma residuos al cuadrado ponderados por w, no valores absolutos.")
+  } else if (!isTRUE(all.equal(unname(r1[["Q"]]), Q1_esp, tolerance = 1e-6))) {
+    list(correct = FALSE, message = paste0("En el caso de prueba, Q debería dar ", coma(Q1_esp), "."))
+  } else if (!is.matrix(tab) || nrow(tab) != 5L || !all(c("d_bruto", "k_esc", "k_parc") %in% colnames(tab))) {
+    list(correct = FALSE, message = "La simulación debe producir la tabla con los 5 escenarios.")
+  } else {
+    list(
+      correct = TRUE,
+      message = paste0(
+        "¡Correcto! En el escenario 2, el índice bruto marca ", coma(tab[2, "d_bruto"]),
+        " y el escalar forzado ", coma(tab[2, "k_esc"]), ", pero la invariancia parcial devuelve ",
+        coma(tab[2, "k_parc"]), ". En el 5, pasa de ", coma(tab[5, "d_bruto"]),
+        " a ", coma(tab[5, "k_parc"]), " frente al 0,350 real."
+      )
+    )
+  }
+}
+```
+
+::: {.hint exercise="invariancia"}
+En `sigma_factor()`, el producto exterior $\lambda\lambda^\top$ en R es `tcrossprod(lambda)`, al que se suma `diag(theta)`. En `salto_escalar()`, con `w`, `l` e `y` ya filtrados, la pendiente ponderada que pasa por el origen es `kappa <- sum(w * l * y) / sum(w * l^2)` y la discrepancia es `Q <- sum(w * (y - kappa * l)^2)`.
+:::
+
+::: {.solution exercise="invariancia"}
+`psi * tcrossprod(lambda) + diag(theta)` en `sigma_factor()`, y `kappa <- sum(w * l * y) / sum(w * l^2)` junto a `Q <- sum(w * (y - kappa * l)^2)` en `salto_escalar()`.
+:::
+:::
+
+::::
