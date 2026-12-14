@@ -1,23 +1,23 @@
 ---
 title: "¿Por qué la buena suerte fabrica supersticiosos?"
-subtitle: "Aprendizaje por refuerzo de Bush y Mosteller en entornos generosos"
 numero: 89
 nivel: 2
 duracion: "30 min"
 lectura: "[Lave y March (1975/1993)](https://nuevasomosaguas.github.io/biblioteca.html#smaldino2023modeling); Bush y Mosteller (1955); Levitt y March (1988)"
 dificultad: "Intermedio"
 categories: [equilibrios y dinámica, modelos de agentes]
+description: "Dos teclas dan premio con la misma probabilidad, pero cuando los éxitos abundan más de la mitad de los agentes acaba convencida de que una funciona y la otra no."
+page-layout: full
+# Los bloques {webr} se ejecutan en el navegador: al renderizar no hace falta ni R ni Python.
+engine: markdown
 ---
 
-::: {.callout-note appearance="minimal"}
-**La pregunta.** Si dos acciones tienen exactamente la misma probabilidad de éxito, ¿por qué tanta gente acaba convencida de que una funciona y la otra no?
-:::
+:::: {.laboratorio}
 
-## El problema
-
+::: {.enunciado}
 Imagina una paloma ante dos teclas, A y B, que dan comida con la misma probabilidad $\pi_A = \pi_B$. O imagina dos campañas publicitarias idénticas, o dos remedios igual de inútiles ante un catarro que se cura solo en una semana. En 1948, B. F. Skinner dio grano a unas palomas cada quince segundos sin importar qué hicieran; la mayoría desarrolló rituales rígidos porque coincidió que estaban girando la cabeza o picoteando una esquina justo cuando caía la comida.
 
-Robert Bush y Frederick Mosteller (1951, 1955) formalizaron ese mecanismo con una regla lineal de actualización de probabilidades. Cada agente empieza indiferente ($p_0 = 0{,}5$) y, en cada ronda, elige A con probabilidad $p$ o B con probabilidad $1 - p$:
+Robert Bush y Frederick Mosteller (1951, 1955) formalizaron ese mecanismo con una regla lineal de actualización de probabilidades. Cada agente empieza indiferente ($p_0 = 0{,}50$) y, en cada ronda, elige A con probabilidad $p$ o B con probabilidad $1 - p$:
 
 - Si elige **A** y recibe premio, refuerza A: $p_{t+1} = p_t + a(1 - p_t)$. Si fracasa, se aleja de A: $p_{t+1} = (1 - b)\,p_t$.
 - Si elige **B** y recibe premio, refuerza B (y reduce la probabilidad de A): $p_{t+1} = (1 - a)\,p_t$. Si fracasa, se aleja de B (y vuelve hacia A): $p_{t+1} = p_t + b(1 - p_t)$.
@@ -28,21 +28,53 @@ $$p^* = \frac{1 - \pi_B}{(1 - \pi_A) + (1 - \pi_B)}$$
 
 Cuando $\pi_A = \pi_B$, ese equilibrio predice $p^* = 0{,}50$. Pero esa media esconde una trampa: si los premios abundan (entornos muy generosos) o los fracasos apenas corrigen ($b$ pequeño), una racha inicial de buena suerte empuja al agente hacia un extremo antes de que tenga ocasión de comprobar la otra opción. Una vez cerca de $p = 1$ o $p = 0$, casi siempre repite la misma tecla y apenas recibe información para desmentir su creencia.
 
-## Tu tarea
+**Tu tarea.**
 
-Completa la función `actualizar_bm()` para el caso en que el agente elige B (`p_si_B`) y la función `equilibrio_bm()` con la fórmula teórica $p^*$. Después ejecuta el bloque y observa qué ocurre con $2.000$ agentes en $200$ rondas cuando el entorno pasa de duro a muy generoso, cuando $b = 0$ y cuando B es mejor que A.
+1. Completa `actualizar_bm()` calculando `p_si_B` para el caso en que el agente elige B.
+2. Completa `equilibrio_bm(pi_A, pi_B)` con la fórmula teórica $p^*$.
+3. Ejecuta el bloque y lee la tabla y los dos gráficos: compara el entorno duro ($0{,}20$), el muy generoso ($0{,}95$), `Solo premio (b = 0)` y `B mejor (0,60/0,80)`.
+4. Prueba a cambiar `a = 0.25` y `b = 0.25` por `0.05` en `simular()` y comprueba cómo cambia la proporción de agentes en los extremos (`extremos`). Después devuélvelo a `0.25`.
 
+::: {.callout-note collapse="true"}
+## Qué está pasando
+
+En todos los escenarios simétricos la media de $p$ ronda $0{,}50$, igual que predice el equilibrio teórico. Sin embargo, cuando ambas opciones aciertan con el mismo porcentaje, la distribución cambia por completo según la generosidad del entorno:
+
+- **Entorno duro ($0{,}20$) y neutro ($0{,}50$).** En el entorno duro solo un $0{,}35\%$ de los agentes termina encerrado en un extremo ($p \ge 0{,}90$ o $p \le 0{,}10$), y en el neutro un $2{,}20\%$. Como los fracasos son frecuentes, cualquier racha se corrige pronto y nadie se queda atascado en una falsa certeza.
+- **Entorno muy generoso ($0{,}95$).** Aunque las dos teclas son idénticas, un $56{,}10\%$ acaba en un extremo ($27{,}75\%$ convencido de A y $28{,}35\%$ de B). La mayoría de los agentes sale de la simulación segura de que una opción es superior porque casi nunca falla al probarla.
+- **Solo premio ($b = 0$).** Sin castigo ante el fracaso, el $99{,}85\%$ se polariza en el escenario simétrico ($52{,}20\%$ en A y $47{,}65\%$ en B). Y cuando B es mejor ($0{,}60$ frente a $0{,}80$), un $22{,}45\%$ sigue atrapado en la opción inferior A por haber tenido suerte al principio.
+- **Tasa de aprendizaje.** Si bajas $a$ y $b$ de $0{,}25$ a $0{,}05$ en `simular()`, la superstición se frena porque hacen falta muchas más coincidencias seguidas para cruzar un umbral: en el entorno muy generoso ($0{,}95$) los extremos caen al $5{,}90\%$, y con $b = 0$ al $7{,}95\%$. Pero si $b = 0$ y B es mejor ($0{,}60/0{,}80$), la media de $p$ baja a $0{,}15$ y la proporción atascada en A cae al $0{,}25\%$.
+
+En organizaciones y mercados pasa algo parecido (Levitt y March, 1988; Denrell y March, 2001): las épocas de bonanza o los sistemas que solo premian éxitos fabrican más aprendizaje supersticioso que los entornos exigentes, porque casi nadie sufre el coste de equivocarse y casi nadie explora la alternativa que descartó al principio.
+
+Bush, R. R. y Mosteller, F. (1951). A mathematical model for simple learning. *Psychological Review*, 58(5), 313–323.
+
+Bush, R. R. y Mosteller, F. (1955). *Stochastic Models for Learning*. New York: John Wiley & Sons.
+
+Denrell, J. y March, J. G. (2001). Adaptation as information restriction: The hot stove effect. *Organization Science*, 12(5), 523–538.
+
+Lave, C. A. y March, J. G. (1993 [1975]). *An Introduction to Models in the Social Sciences*. Lanham: University Press of America.
+
+Levitt, B. y March, J. G. (1988). Organizational learning. *Annual Review of Sociology*, 14(1), 319–338.
+
+Skinner, B. F. (1948). 'Superstition' in the pigeon. *Journal of Experimental Psychology*, 38(2), 168–172.
+:::
+:::
+
+::: {.ejercicio}
 ```{webr}
 #| exercise: supersticion
 #| caption: "Tu código"
 set.seed(1955)
 
+# 1. Actualización lineal de Bush y Mosteller cuando elige A o B
 actualizar_bm <- function(p, eligio_A, premio, a = 0.25, b = 0.25) {
   p_si_A <- ifelse(premio, p + a * (1 - p), (1 - b) * p)
   p_si_B <- ______
   ifelse(eligio_A, p_si_A, p_si_B)
 }
 
+# 2. Equilibrio en valor esperado cuando a = b > 0
 equilibrio_bm <- function(pi_A, pi_B) {
   ______
 }
@@ -92,23 +124,16 @@ tabla <- do.call(rbind, lapply(res, `[[`, "tabla"))
 print(tabla, row.names = FALSE)
 
 par(mfrow = c(1, 2), mar = c(4, 4, 3, 1))
-hist(res[[4]]$p, breaks = seq(0, 1, by = 0.05), col = "steelblue", border = "white",
+hist(res[[4]]$p, breaks = seq(0, 1, by = 0.05), col = "#18bc9c", border = "white",
      main = "Muy generoso (0,95): p final", xlab = "Probabilidad de elegir A (p)", ylab = "Agentes")
-abline(v = c(0.10, 0.90), lty = 2, col = "firebrick")
+abline(v = c(0.10, 0.90), lty = 2, col = "#c0392b")
 
 matplot(0:200, res[[4]]$trazas, type = "l", lty = 1, lwd = 1.5, ylim = c(0, 1),
-        col = c("firebrick", "steelblue", "darkgreen", "darkorange"),
+        col = c("#c0392b", "#2c3e50", "#18bc9c", "#e67e22"),
         main = "4 agentes en entorno 0,95", xlab = "Ronda", ylab = "Probabilidad de elegir A (p)")
-abline(h = c(0.10, 0.90), lty = 2, col = "gray50")
+abline(h = c(0.10, 0.90), lty = 2, col = "grey50")
 ```
 
-::: {.hint}
-1. Si el agente elige B (`eligio_A == FALSE`) y gana (`premio == TRUE`), B se refuerza y la probabilidad de A baja multiplicándose por $(1 - a)$: `(1 - a) * p`.
-2. Si elige B y falla (`premio == FALSE`), se aleja de B y la probabilidad de A sube hacia $1$: `p + b * (1 - p)`.
-3. En `equilibrio_bm(pi_A, pi_B)`, el numerador es la tasa de fracaso de B (`1 - pi_B`) y el denominador la suma de las tasas de fracaso de ambas opciones: `(1 - pi_A) + (1 - pi_B)`.
-:::
-
-::: {.solution}
 ```{webr}
 #| exercise: supersticion
 #| solution: true
@@ -169,21 +194,21 @@ tabla <- do.call(rbind, lapply(res, `[[`, "tabla"))
 print(tabla, row.names = FALSE)
 
 par(mfrow = c(1, 2), mar = c(4, 4, 3, 1))
-hist(res[[4]]$p, breaks = seq(0, 1, by = 0.05), col = "steelblue", border = "white",
+hist(res[[4]]$p, breaks = seq(0, 1, by = 0.05), col = "#18bc9c", border = "white",
      main = "Muy generoso (0,95): p final", xlab = "Probabilidad de elegir A (p)", ylab = "Agentes")
-abline(v = c(0.10, 0.90), lty = 2, col = "firebrick")
+abline(v = c(0.10, 0.90), lty = 2, col = "#c0392b")
 
 matplot(0:200, res[[4]]$trazas, type = "l", lty = 1, lwd = 1.5, ylim = c(0, 1),
-        col = c("firebrick", "steelblue", "darkgreen", "darkorange"),
+        col = c("#c0392b", "#2c3e50", "#18bc9c", "#e67e22"),
         main = "4 agentes en entorno 0,95", xlab = "Ronda", ylab = "Probabilidad de elegir A (p)")
-abline(h = c(0.10, 0.90), lty = 2, col = "gray50")
+abline(h = c(0.10, 0.90), lty = 2, col = "grey50")
 ```
-:::
 
 ```{webr}
 #| exercise: supersticion
 #| check: true
 val <- function(expr) tryCatch(as.numeric(expr), error = function(err) NA_real_)
+coma <- function(x, d = 2) format(round(x, d), nsmall = d, decimal.mark = ",")
 
 fn_act <- get0("actualizar_bm", envir = .envir_result)
 fn_eq  <- get0("equilibrio_bm", envir = .envir_result)
@@ -228,26 +253,21 @@ if (!is.function(fn_act) || !is.function(fn_eq)) {
       correct = TRUE,
       message = paste0(
         "Correcto. Con dos opciones idénticas y aprendizaje a = b = 0,25, la media queda en 0,50 pero los supersticiosos (p >= 0,90 o p <= 0,10) pasan de ",
-        format(ext_duro, decimal.mark = ","), "% en el entorno duro al ",
-        format(ext_gen, decimal.mark = ","), "% en el muy generoso."
+        coma(ext_duro), "% en el entorno duro al ",
+        coma(ext_gen), "% en el muy generoso."
       )
     )
   }
 }
 ```
 
-## Qué está pasando
+::: {.hint exercise="supersticion"}
+Si el agente elige B y gana, B se refuerza y la probabilidad de A baja multiplicándose por `(1 - a)`: `(1 - a) * p`. Si falla, se aleja de B y la probabilidad de A sube hacia 1: `p + b * (1 - p)`. En `equilibrio_bm()`, el numerador es la tasa de fracaso de B (`1 - pi_B`) y el denominador la suma de las tasas de fracaso de ambas opciones.
+:::
 
-En todos los escenarios simétricos la media de $p$ ronda $0{,}50$, igual que predice el equilibrio teórico. Sin embargo, cuando ambas opciones aciertan con el mismo porcentaje, la distribución cambia por completo según la generosidad del entorno:
+::: {.solution exercise="supersticion"}
+`ifelse(premio, (1 - a) * p, p + b * (1 - p))` en `actualizar_bm()` y `(1 - pi_B) / ((1 - pi_A) + (1 - pi_B))` en `equilibrio_bm()`.
+:::
+:::
 
-- **Entorno duro ($0{,}20$) y neutro ($0{,}50$).** En el entorno duro solo un $0{,}35\%$ de los agentes termina encerrado en un extremo ($p \ge 0{,}90$ o $p \le 0{,}10$), y en el neutro un $2{,}20\%$. Como los fracasos son frecuentes, cualquier racha se corrige pronto y nadie se queda atascado en una falsa certeza.
-- **Entorno muy generoso ($0{,}95$).** Aunque las dos teclas son idénticas, un $56{,}10\%$ acaba en un extremo ($27{,}75\%$ convencido de A y $28{,}35\%$ de B). La mayoría de los agentes sale de la simulación segura de que una opción es superior porque casi nunca falla al probarla.
-- **Solo premio ($b = 0$).** Sin castigo ante el fracaso, el $99{,}85\%$ se polariza en el escenario simétrico ($52{,}20\%$ en A y $47{,}65\%$ en B). Y cuando B es mejor ($0{,}60$ frente a $0{,}80$), un $22{,}45\%$ sigue atrapado en la opción inferior A por haber tenido suerte al principio.
-- **Tasa de aprendizaje.** Si bajas $a$ y $b$ de $0{,}25$ a $0{,}05$ en `simular()`, la superstición se frena porque hacen falta muchas más coincidencias seguidas para cruzar un umbral: en el entorno muy generoso ($0{,}95$) los extremos caen al $5{,}90\%$, y con $b = 0$ al $7{,}95\%$. Pero si $b = 0$ y B es mejor ($0{,}60/0{,}80$), la media de $p$ baja a $0{,}15$ y la proporción atascada en A cae al $0{,}25\%$.
-
-En organizaciones y mercados pasa algo parecido (Levitt y March, 1988; Denrell y March, 2001): las épocas de bonanza o los sistemas que solo premian éxitos fabrican más aprendizaje supersticioso que los entornos exigentes, porque casi nadie sufre el coste de equivocarse y casi nadie explora la alternativa que descartó al principio.
-
-## Para seguir
-
-- Prueba a cambiar `a = 0.05` y `b = 0.05` en `simular()` y comprueba cuánto tarda en aparecer la polarización.
-- Observa qué ocurre con el escenario `B mejor` si haces que A sea casi tan buena como B (`pi_A = 0.90`, `pi_B = 0.95`): ¿qué fracción de agentes acaba convencida de la opción peor?
+::::
