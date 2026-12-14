@@ -1,0 +1,331 @@
+---
+title: "¿Por qué igualar las escuelas sube la heredabilidad?"
+numero: 90
+nivel: 2
+dificultad: "Intermedio"
+duracion: "30 min"
+lectura: "[Falconer y Mackay (1996)](https://nuevasomosaguas.github.io/biblioteca.html#falconer2009introduction); [Plomin (2018)](https://nuevasomosaguas.github.io/biblioteca.html#plomin2018blueprint); [Turkheimer (2000)](https://nuevasomosaguas.github.io/biblioteca.html#plomin2018blueprint); Polderman et al. (2015)"
+categories: [biología, estadística, desigualdad]
+description: "La descomposición ACE separa genes, familia y ambiente único a partir de gemelos. Cuando una reforma reduce la brecha entre hogares, la desigualdad cae y la heredabilidad sube sin que cambie un solo gen."
+page-layout: full
+# Los bloques {webr} se ejecutan en el navegador: al renderizar no hace falta ni R ni Python.
+engine: markdown
+---
+
+:::: {.laboratorio}
+
+::: {.enunciado}
+En 1985, Andrew Heath y su equipo analizaron el registro de gemelos de Noruega antes y después de las reformas educativas de posguerra. En las cohortes nacidas antes de 1940, el origen familiar explicaba el 47% de la varianza en los años de estudio y la genética el 41%. En los varones nacidos entre 1940 y 1961, tras abrirse una escuela pública más igualitaria, el peso del origen familiar cayó al 8%–10% y la heredabilidad subió al 67%–74%, sin que cambiara un solo gen. ¿Cómo puede una reforma igualitaria volver un rasgo más heredable?
+
+Para responder hace falta el diseño clásico de gemelos (Galton, 1875; Falconer, 1960; Falconer y Mackay, 1996). Cada rasgo $Y$ se descompone en cuatro fuentes tipificadas e independientes ($A$, genética aditiva; $D$, dominancia genética; $C$, ambiente familiar compartido; $E$, ambiente único más error de medida) con varianzas $v_A$, $v_D$, $v_C$ y $v_E$:
+
+$$Y = \sqrt{v_A}\,A + \sqrt{v_D}\,D + \sqrt{v_C}\,C + \sqrt{v_E}\,E, \qquad V_P = v_A + v_D + v_C + v_E.$$
+
+Los gemelos monocigóticos (MZ) comparten el 100% de $A$ y $D$; los dicigóticos (DZ), el 50% de $A$ y el 25% de $D$. Bajo los supuestos del modelo ACE (sin dominancia, $v_D = 0$; emparejamiento aleatorio; y supuesto de ambientes iguales, donde MZ y DZ comparten por igual $C$), las correlaciones entre gemelos son:
+
+$$r_{\text{MZ}} = a^2 + c^2, \qquad r_{\text{DZ}} = \tfrac{1}{2}\,a^2 + c^2, \qquad a^2 + c^2 + e^2 = 1,$$
+
+donde $a^2 = v_A / V_P$ (la heredabilidad $h^2$), $c^2 = v_C / V_P$ y $e^2 = v_E / V_P$. Al despejar ese sistema salen las ecuaciones de Falconer:
+
+$$\hat{A} = 2\,(r_{\text{MZ}} - r_{\text{DZ}}), \qquad \hat{C} = 2\,r_{\text{DZ}} - r_{\text{MZ}}, \qquad \hat{E} = 1 - r_{\text{MZ}}.$$
+
+La simulación genera `n = 25.000` pares MZ y `25.000` pares DZ en siete escenarios, todos con varianza genética total `0,40` y ambiente único `vE_base = 0,20`:
+
+* `1. Base (vC = 0,40)`, `2. Reforma (vC = 0,05)`, `3. Sin brecha (vC = 0)` y `4. Más brecha (vC = 1)`: cambian solo la desigualdad entre familias $v_C$, con los supuestos intactos.
+* `5. Padres parecidos`: emparejamiento selectivo sobre el escenario base ($r_{g,\text{DZ}} = 0{,}65$ en vez de $0{,}50$, equivalente a una correlación genética de $0{,}30$ entre progenitores).
+* `6. Trato igual a MZ`: falla el supuesto de ambientes iguales sobre el escenario base ($r_{c,\text{DZ}} = 0{,}70$ frente a $r_{c,\text{MZ}} = 1$).
+* `7. Reforma + dominan.`: la misma varianza genética total de la reforma ($0{,}40$) se reparte en $v_A = 0{,}15$ aditiva y $v_D = 0{,}25$ dominante ($v_C = 0{,}05$).
+
+**Tu tarea.**
+
+1. Completa `simular_gemelos()` combinando las matrices `A`, `D`, `C` y `E` para que sus varianzas sean `vA`, `vD`, `vC` y `vE`.
+2. Completa `descomponer_ace(r_mz, r_dz)` con las ecuaciones de Falconer y devuelve `c(A = ..., C = ..., E = ...)` sin recortar a cero los valores negativos.
+3. Ejecuta el bloque y lee la tabla y los dos gráficos. Compara los escenarios 1 a 4 (cómo cambian a la vez `V_P` y `A`) y observa cómo sesgan Falconer los escenarios 5, 6 y 7.
+4. Cambia `vE_base <- 0.20` por `vE_base <- 0.60` (como si el examen o la encuesta añadiera error de medida) y vuelve a ejecutar. ¿Qué componente absorbe ese ruido y qué les pasa a `A` y a `C`? Después devuélvelo a `0.20`.
+
+::: {.callout-note collapse="true"}
+## Qué está pasando
+
+En `1. Base (vC = 0,40)`, la varianza fenotípica es `V_P = 0,995`, con correlaciones `r_mz = 0,798` y `r_dz = 0,592`. Falconer recupera $\hat{A} = 0{,}412$ (**41,2%**), $\hat{C} = 0{,}386$ (**38,6%**) y $\hat{E} = 0{,}202$ (**20,2%**), pegados a los teóricos 40%, 40% y 20%.
+
+Al pasar a `2. Reforma (vC = 0,05)`, la desigualdad total cae un 35%, de **0,995** a **0,648**. Aunque los genes no han cambiado (`vA = 0,40`), su cuota en el denominador sube de **41,2%** a **61,5%** (el teórico $0{,}40 / 0{,}65 = 61{,}5\%$), `C` baja a **7,6%** y `E` sube a **30,9%**. En `3. Sin brecha (vC = 0)`, `V_P` cae a **0,596**, `A` sube a **65,3%** (teórico 66,7%), `C` queda en **1,1%** y `E` en **33,5%**. Al abrir la desigualdad en `4. Más brecha (vC = 1)`, ocurre lo contrario: `V_P` salta a **1,587**, `C` sube al **61,1%** y la heredabilidad cae al **26,5%** (teórico 25,0%). La heredabilidad es una razón de varianzas de una población en un entorno concreto, nunca un índice de fatalismo ni de inmutabilidad biológica. Reducir barreras ambientales achica el denominador y eleva $h^2$, como documentaron Heath et al. (1985) en Noruega y subrayó Turkheimer (2000).
+
+En los estudios empíricos de gemelos aparece un patrón parecido. En el metaanálisis de Polderman et al. (2015) sobre 50 años de investigación (2.748 publicaciones, 17.804 rasgos y 14.558.903 pares de gemelos), la heredabilidad media es del **49%** y el **69%** de los rasgos encaja con un modelo aditivo simple, con poco peso del ambiente familiar compartido en la edad adulta. Eric Turkheimer (2000) resumió esa regularidad en sus tres leyes de la genética de la conducta, y Robert Plomin (2018) y Judith Rich Harris (2009 [1998]) la discuten desde ángulos opuestos.
+
+Los escenarios 5, 6 y 7 muestran qué pasa cuando fallan los supuestos de Falconer:
+
+* `5. Padres parecidos` ($r_{g,\text{DZ}} = 0{,}65$): el emparejamiento selectivo sube `r_dz` de **0,592** a **0,658** sin mover `r_mz` (**0,798**). Falconer subestima `A` (**27,9%** frente al 40% real) e infla `C` (**51,9%** frente al 40% real).
+* `6. Trato igual a MZ` ($r_{c,\text{DZ}} = 0{,}70$): si los monocigóticos comparten un trato más parecido que los dicigóticos, `r_dz` baja a **0,477** mientras `r_mz` sigue en **0,799**. Falconer infla `A` hasta el **64,6%** y hunde `C` al **15,4%**.
+* `7. Reforma + dominan.` ($v_A = 0{,}15$, $v_D = 0{,}25$, $v_C = 0{,}05$): la varianza genética total sigue siendo `0,40` (un 61,5% de `V_P`) y el ambiente compartido es positivo (7,7%). Como los DZ comparten solo el 25% de $D$, `r_dz` cae a **0,283** mientras `r_mz` queda en **0,693**. Falconer dispara `A` hasta el **82,0%** (por encima incluso de la genética total $A + D$) y empuja `C` a **−12,7%**. Con dos correlaciones ($r_{\text{MZ}}$ y $r_{\text{DZ}}$) solo se identifican dos componentes libres: ACE o ADE, nunca $A$, $C$ y $D$ a la vez. Si $v_D = 2\,v_C$, la dominancia y el ambiente compartido se cancelan exactamente ($\hat{C} = 0$).
+
+Al subir `vE_base` de `0,20` a `0,60` (paso 4), `E` absorbe ese ruido adicional y salta del **20,2%** al **43,3%** en `1. Base` (y del **30,9%** al **57,2%** en `2. Reforma`). Al crecer el denominador, tanto `A` como `C` se encogen: en `Base`, `A` baja del **41,2%** al **29,3%** y `C` del **38,6%** al **27,4%**; en `Reforma`, `A` baja del **61,5%** al **38,2%** y `C` del **7,6%** al **4,7%**. En cualquier estudio de gemelos, `E` mezcla experiencias únicas y error de medida, así que un instrumento ruidoso achica `A` y `C` a la vez.
+
+Queda un último matiz sobre la correlación gen-ambiente. En la **crianza genética pasiva** (los alelos de los padres moldean el ambiente del hogar; Kong et al., 2018), tanto MZ como DZ heredan por igual del punto medio parental, de modo que esa covarianza entra en `C` en los estudios de gemelos, aunque sí sesga los GWAS entre no parientes, como mostraron los diseños entre hermanos de Howe et al. (2022). En la correlación gen-ambiente **evocativa o activa** (un niño busca o provoca experiencias acordes con su predisposición), el canal ambiental está mediado por su propio genotipo y entra entero en `A`. La misma lógica de separar fuentes dentro y entre grupos aparece en [*Dos aldeas en equilibrio, una muestra que no lo está*](../11-hardy-weinberg/) y [*¿Desigualdad entre regiones o dentro de ellas?*](../20-theil/).
+
+Falconer, D. S. (1960). *Introduction to Quantitative Genetics*. Edinburgh: Oliver & Boyd.
+
+Falconer, D. S. y Mackay, T. F. C. (1996). *Introduction to Quantitative Genetics* (4.ª ed.). Harlow: Longman.
+
+Galton, F. (1875). The history of twins, as a criterion of the relative powers of nature and nurture. *Fraser's Magazine*, 12, 566–576.
+
+Harris, J. R. (2009 [1998]). *The Nurture Assumption: Why Children Turn Out the Way They Do* (ed. rev.). New York: Free Press.
+
+Heath, A. C., Berg, K., Eaves, L. J., Solaas, M. H., Corey, L. A., Sundet, J., Magnus, P. y Nance, W. E. (1985). Education policy and the heritability of educational attainment. *Nature*, 314(6013), 734–736.
+
+Howe, L. J., Nivard, M. G., Morris, T. T. et al. (2022). Within-sibship genome-wide association analyses decrease bias in estimates of direct genetic effects. *Nature Genetics*, 54(5), 581–592.
+
+Kong, A., Thorleifsson, G., Frigge, M. L. et al. (2018). The nature of nurture: Effects of parental genotypes. *Science*, 359(6374), 424–428.
+
+Plomin, R. (2018). *Blueprint: How DNA Makes Us Who We Are*. Cambridge, MA: The MIT Press.
+
+Polderman, T. J. C., Benyamin, B., de Leeuw, C. A., Sullivan, P. F., van Bochoven, A., Visscher, P. M. y Posthuma, D. (2015). Meta-analysis of the heritability of human traits based on fifty years of twin studies. *Nature Genetics*, 47(7), 702–709.
+
+Turkheimer, E. (2000). Three laws of behavior genetics and what they mean. *Current Directions in Psychological Science*, 9(5), 160–164.
+:::
+:::
+
+::: {.ejercicio}
+```{webr}
+#| exercise: ace
+#| caption: "Tu código"
+set.seed(1985)
+
+par_correlacionado <- function(n, r) {
+  comun <- rnorm(n)
+  cbind(
+    sqrt(r) * comun + sqrt(1 - r) * rnorm(n),
+    sqrt(r) * comun + sqrt(1 - r) * rnorm(n)
+  )
+}
+
+# 1. Combina las componentes tipificadas A, D, C y E para que tengan varianzas vA, vD, vC y vE
+simular_gemelos <- function(n, vA, vC, vE, r_g = 1, r_c = 1, vD = 0, r_d = 1) {
+  A <- par_correlacionado(n, r_g)
+  D <- par_correlacionado(n, r_d)
+  C <- par_correlacionado(n, r_c)
+  E <- cbind(rnorm(n), rnorm(n))
+  ______
+}
+
+# 2. Ecuaciones de Falconer: devuelve c(A = ..., C = ..., E = ...)
+descomponer_ace <- function(r_mz, r_dz) {
+  ______
+}
+
+evaluar <- function(vA, vC, vE, r_g_dz = 0.5, r_c_dz = 1, vD = 0, n = 25000) {
+  mz <- simular_gemelos(n, vA, vC, vE, r_g = 1,      r_c = 1,      vD = vD, r_d = 1)
+  dz <- simular_gemelos(n, vA, vC, vE, r_g = r_g_dz, r_c = r_c_dz, vD = vD, r_d = 0.25)
+  r_mz <- cor(mz[, 1], mz[, 2])
+  r_dz <- cor(dz[, 1], dz[, 2])
+  ace  <- descomponer_ace(r_mz, r_dz)[c("A", "C", "E")]
+  c(V_P = var(c(mz, dz)), r_mz = r_mz, r_dz = r_dz, ace)
+}
+
+vA_base <- 0.40
+vE_base <- 0.20
+
+escenarios <- list(
+  "1. Base (vC = 0,40)"    = list(vA = vA_base, vC = 0.40, vE = vE_base),
+  "2. Reforma (vC = 0,05)" = list(vA = vA_base, vC = 0.05, vE = vE_base),
+  "3. Sin brecha (vC = 0)" = list(vA = vA_base, vC = 0.00, vE = vE_base),
+  "4. Más brecha (vC = 1)" = list(vA = vA_base, vC = 1.00, vE = vE_base),
+  "5. Padres parecidos"    = list(vA = vA_base, vC = 0.40, vE = vE_base, r_g_dz = 0.65),
+  "6. Trato igual a MZ"    = list(vA = vA_base, vC = 0.40, vE = vE_base, r_c_dz = 0.70),
+  "7. Reforma + dominan."  = list(vA = 0.15,    vC = 0.05, vE = vE_base, vD = 0.25)
+)
+
+tabla <- t(sapply(escenarios, function(e) do.call(evaluar, e)))
+
+par(mfrow = c(1, 2), mar = c(4.5, 4, 3, 1))
+
+vc_grid <- seq(0, 1.2, by = 0.02)
+vp_grid <- vA_base + vc_grid + vE_base
+plot(vc_grid, vA_base / vp_grid, type = "l", lwd = 2, col = "#c0392b",
+     ylim = c(0, 0.90), xlab = "Desigualdad entre familias (vC)",
+     ylab = "Proporción de varianza", main = "Igualar el ambiente sube A")
+lines(vc_grid, vc_grid / vp_grid, lwd = 2, col = "#2c3e50")
+lines(vc_grid, vE_base / vp_grid, lwd = 2, col = "#18bc9c")
+vc_sim <- c(0.40, 0.05, 0.00, 1.00)
+points(vc_sim, tabla[1:4, "A"], pch = 19, col = "#c0392b")
+points(vc_sim, tabla[1:4, "C"], pch = 19, col = "#2c3e50")
+points(vc_sim, tabla[1:4, "E"], pch = 19, col = "#18bc9c")
+abline(v = c(0.05, 0.40), lty = 3, col = "grey60")
+legend("top", c("A (heredabilidad)", "C (familia)", "E (ambiente único)"),
+       col = c("#c0392b", "#2c3e50", "#18bc9c"), lwd = 2, pch = 19, bty = "n", cex = 0.78)
+
+idx <- c(1, 5, 6, 2, 7)
+mat <- rbind(A = tabla[idx, "A"], C = tabla[idx, "C"])
+barplot(mat, beside = TRUE, col = c("#c0392b", "#2c3e50"), border = NA,
+        ylim = c(-0.22, 0.95),
+        names.arg = c("Base", "Padres\nparec.", "Trato\nMZ", "Reforma", "Ref. +\ndom."),
+        ylab = "Proporción estimada", main = "Cuándo engaña Falconer", cex.names = 0.78)
+abline(h = 0, col = "grey30")
+legend("topleft", c("A (heredabilidad)", "C (familia)"),
+       fill = c("#c0392b", "#2c3e50"), border = NA, bty = "n", cex = 0.78)
+
+round(tabla, 3)
+```
+
+```{webr}
+#| exercise: ace
+#| solution: true
+set.seed(1985)
+
+par_correlacionado <- function(n, r) {
+  comun <- rnorm(n)
+  cbind(
+    sqrt(r) * comun + sqrt(1 - r) * rnorm(n),
+    sqrt(r) * comun + sqrt(1 - r) * rnorm(n)
+  )
+}
+
+simular_gemelos <- function(n, vA, vC, vE, r_g = 1, r_c = 1, vD = 0, r_d = 1) {
+  A <- par_correlacionado(n, r_g)
+  D <- par_correlacionado(n, r_d)
+  C <- par_correlacionado(n, r_c)
+  E <- cbind(rnorm(n), rnorm(n))
+  sqrt(vA) * A + sqrt(vD) * D + sqrt(vC) * C + sqrt(vE) * E
+}
+
+descomponer_ace <- function(r_mz, r_dz) {
+  c(A = 2 * (r_mz - r_dz), C = 2 * r_dz - r_mz, E = 1 - r_mz)
+}
+
+evaluar <- function(vA, vC, vE, r_g_dz = 0.5, r_c_dz = 1, vD = 0, n = 25000) {
+  mz <- simular_gemelos(n, vA, vC, vE, r_g = 1,      r_c = 1,      vD = vD, r_d = 1)
+  dz <- simular_gemelos(n, vA, vC, vE, r_g = r_g_dz, r_c = r_c_dz, vD = vD, r_d = 0.25)
+  r_mz <- cor(mz[, 1], mz[, 2])
+  r_dz <- cor(dz[, 1], dz[, 2])
+  ace  <- descomponer_ace(r_mz, r_dz)[c("A", "C", "E")]
+  c(V_P = var(c(mz, dz)), r_mz = r_mz, r_dz = r_dz, ace)
+}
+
+vA_base <- 0.40
+vE_base <- 0.20
+
+escenarios <- list(
+  "1. Base (vC = 0,40)"    = list(vA = vA_base, vC = 0.40, vE = vE_base),
+  "2. Reforma (vC = 0,05)" = list(vA = vA_base, vC = 0.05, vE = vE_base),
+  "3. Sin brecha (vC = 0)" = list(vA = vA_base, vC = 0.00, vE = vE_base),
+  "4. Más brecha (vC = 1)" = list(vA = vA_base, vC = 1.00, vE = vE_base),
+  "5. Padres parecidos"    = list(vA = vA_base, vC = 0.40, vE = vE_base, r_g_dz = 0.65),
+  "6. Trato igual a MZ"    = list(vA = vA_base, vC = 0.40, vE = vE_base, r_c_dz = 0.70),
+  "7. Reforma + dominan."  = list(vA = 0.15,    vC = 0.05, vE = vE_base, vD = 0.25)
+)
+
+tabla <- t(sapply(escenarios, function(e) do.call(evaluar, e)))
+
+par(mfrow = c(1, 2), mar = c(4.5, 4, 3, 1))
+
+vc_grid <- seq(0, 1.2, by = 0.02)
+vp_grid <- vA_base + vc_grid + vE_base
+plot(vc_grid, vA_base / vp_grid, type = "l", lwd = 2, col = "#c0392b",
+     ylim = c(0, 0.90), xlab = "Desigualdad entre familias (vC)",
+     ylab = "Proporción de varianza", main = "Igualar el ambiente sube A")
+lines(vc_grid, vc_grid / vp_grid, lwd = 2, col = "#2c3e50")
+lines(vc_grid, vE_base / vp_grid, lwd = 2, col = "#18bc9c")
+vc_sim <- c(0.40, 0.05, 0.00, 1.00)
+points(vc_sim, tabla[1:4, "A"], pch = 19, col = "#c0392b")
+points(vc_sim, tabla[1:4, "C"], pch = 19, col = "#2c3e50")
+points(vc_sim, tabla[1:4, "E"], pch = 19, col = "#18bc9c")
+abline(v = c(0.05, 0.40), lty = 3, col = "grey60")
+legend("top", c("A (heredabilidad)", "C (familia)", "E (ambiente único)"),
+       col = c("#c0392b", "#2c3e50", "#18bc9c"), lwd = 2, pch = 19, bty = "n", cex = 0.78)
+
+idx <- c(1, 5, 6, 2, 7)
+mat <- rbind(A = tabla[idx, "A"], C = tabla[idx, "C"])
+barplot(mat, beside = TRUE, col = c("#c0392b", "#2c3e50"), border = NA,
+        ylim = c(-0.22, 0.95),
+        names.arg = c("Base", "Padres\nparec.", "Trato\nMZ", "Reforma", "Ref. +\ndom."),
+        ylab = "Proporción estimada", main = "Cuándo engaña Falconer", cex.names = 0.78)
+abline(h = 0, col = "grey30")
+legend("topleft", c("A (heredabilidad)", "C (familia)"),
+       fill = c("#c0392b", "#2c3e50"), border = NA, bty = "n", cex = 0.78)
+
+round(tabla, 3)
+```
+
+```{webr}
+#| exercise: ace
+#| check: true
+e <- .envir_result
+f_sim <- get0("simular_gemelos", envir = e)
+f_ace <- get0("descomponer_ace", envir = e)
+tab   <- get0("tabla", envir = e)
+coma  <- function(x, d = 3) format(round(x, d), nsmall = d, decimal.mark = ",")
+pct   <- function(x, d = 1) paste0(format(round(100 * x, d), nsmall = d, decimal.mark = ","), "%")
+
+ok_mat <- function(m, n) is.matrix(m) && nrow(m) == n && ncol(m) == 2L && is.numeric(m) && !anyNA(m)
+
+if (!is.function(f_sim) || !is.function(f_ace)) {
+  list(correct = FALSE, message = "No encuentro simular_gemelos() o descomponer_ace() en tu código.")
+} else {
+  set.seed(1960)
+  n_p <- 8000
+  yA <- tryCatch(f_sim(n_p, vA = 0.25, vC = 0,    vE = 0,    r_g = 0.5), error = function(err) NULL)
+  yC <- tryCatch(f_sim(n_p, vA = 0,    vC = 0.25, vE = 0,    r_c = 1),   error = function(err) NULL)
+  yE <- tryCatch(f_sim(n_p, vA = 0,    vC = 0,    vE = 0.25),            error = function(err) NULL)
+  yD <- tryCatch(f_sim(n_p, vA = 0,    vC = 0,    vE = 0,    vD = 0.25, r_d = 0.25), error = function(err) NULL)
+
+  r1 <- tryCatch(f_ace(0.80, 0.55), error = function(err) NULL)
+  r2 <- tryCatch(f_ace(0.70, 0.25), error = function(err) NULL)
+
+  if (!ok_mat(yA, n_p) || !ok_mat(yC, n_p) || !ok_mat(yE, n_p) || !ok_mat(yD, n_p)) {
+    list(correct = FALSE, message = "simular_gemelos() debe devolver una matriz numérica de n filas y 2 columnas sin valores NA.")
+  } else if (abs(var(yA[, 1]) - 0.0625) < 0.02) {
+    list(correct = FALSE, message = "Si una variable tipificada tiene varianza 1, multiplicarla por k da varianza k², no k. Convierte las varianzas en desviaciones típicas antes de multiplicar.")
+  } else if (abs(var(yA[, 1]) - 1) < 0.05) {
+    list(correct = FALSE, message = "No estandarices el fenotipo a varianza 1 dentro de simular_gemelos(): necesitamos ver cómo cambia V_P.")
+  } else if (abs(var(yA[, 1]) - 0.25) > 0.03) {
+    list(correct = FALSE, message = "Con vA = 0,25 y el resto en 0, la varianza de cada gemelo en simular_gemelos() debe rondar 0,25.")
+  } else if (abs(cor(yA[, 1], yA[, 2]) - 0.5) > 0.05) {
+    list(correct = FALSE, message = "Con vA = 0,25 y r_g = 0,5, la correlación entre gemelos debe rondar 0,50. Revisa que vA pondere a la matriz A.")
+  } else if (abs(var(yC[, 1]) - 0.25) > 0.03 || cor(yC[, 1], yC[, 2]) < 0.98) {
+    list(correct = FALSE, message = "Con vC = 0,25 y r_c = 1, la varianza debe rondar 0,25 y la correlación entre gemelos debe ser cercana a 1.")
+  } else if (abs(var(yE[, 1]) - 0.25) > 0.03 || abs(cor(yE[, 1], yE[, 2])) > 0.06) {
+    list(correct = FALSE, message = "Con vE = 0,25 y el resto en 0, la varianza debe rondar 0,25 y la correlación entre gemelos debe ser cercana a 0.")
+  } else if (abs(var(yD[, 1]) - 0.25) > 0.03 || abs(cor(yD[, 1], yD[, 2]) - 0.25) > 0.05) {
+    list(correct = FALSE, message = "Falta o falla la componente de dominancia D en simular_gemelos(): con vD = 0,25 y r_d = 0,25 la varianza y la correlación deben rondar 0,25.")
+  } else if (!is.numeric(r1) || length(r1) != 3L || anyNA(r1) || !is.numeric(r2) || length(r2) != 3L || anyNA(r2)) {
+    list(correct = FALSE, message = "descomponer_ace() debe devolver un vector numérico de longitud 3 sin NA.")
+  } else if (!all(c("A", "C", "E") %in% names(r1)) || !all(c("A", "C", "E") %in% names(r2))) {
+    list(correct = FALSE, message = "descomponer_ace() debe devolver un vector con nombres A, C y E.")
+  } else if (isTRUE(all.equal(unname(r1[["A"]]), 0.25, tolerance = 1e-6))) {
+    list(correct = FALSE, message = "Falta el factor 2 en A: la diferencia r_mz - r_dz es solo la mitad de la heredabilidad.")
+  } else if (!isTRUE(all.equal(unname(r1[["A"]]), 0.50, tolerance = 1e-6))) {
+    list(correct = FALSE, message = "Con r_mz = 0,80 y r_dz = 0,55, A debe valer 0,50.")
+  } else if (!isTRUE(all.equal(unname(r1[["C"]]), 0.30, tolerance = 1e-6))) {
+    list(correct = FALSE, message = "Con r_mz = 0,80 y r_dz = 0,55, C debe valer 0,30. Recuerda que r_mz = A + C y r_dz = 0,5*A + C.")
+  } else if (isTRUE(all.equal(unname(r1[["E"]]), 0.45, tolerance = 1e-6))) {
+    list(correct = FALSE, message = "E sale de los gemelos idénticos MZ (1 - r_mz), no de los DZ.")
+  } else if (!isTRUE(all.equal(unname(r1[["E"]]), 0.20, tolerance = 1e-6))) {
+    list(correct = FALSE, message = "Con r_mz = 0,80 y r_dz = 0,55, E debe valer 0,20.")
+  } else if (isTRUE(all.equal(unname(r2[["C"]]), 0, tolerance = 1e-6))) {
+    list(correct = FALSE, message = "No recortes C a cero cuando sale negativo: ese valor negativo delata la dominancia o la ruptura de supuestos.")
+  } else if (!isTRUE(all.equal(unname(r2[c("A", "C", "E")]), c(0.90, -0.20, 0.30), tolerance = 1e-6))) {
+    list(correct = FALSE, message = "Con r_mz = 0,70 y r_dz = 0,25, descomponer_ace() debe devolver A = 0,90, C = -0,20 y E = 0,30.")
+  } else if (!is.matrix(tab) || nrow(tab) != 7L || !all(c("V_P", "A", "C", "E") %in% colnames(tab))) {
+    list(correct = FALSE, message = "La simulación debe producir la tabla con los 7 escenarios.")
+  } else {
+    list(
+      correct = TRUE,
+      message = paste0(
+        "¡Correcto! De Base a Reforma, V_P cae de ", coma(tab[1, "V_P"]), " a ", coma(tab[2, "V_P"]),
+        " y A sube del ", pct(tab[1, "A"]), " al ", pct(tab[2, "A"]),
+        " sin cambiar ningún gen. Con dominancia (escenario 7), Falconer da C = ", pct(tab[7, "C"]), "."
+      )
+    )
+  }
+}
+```
+
+::: {.hint exercise="ace"}
+Una componente tipificada $Z$ multiplicada por $\sqrt{v}$ tiene varianza $v$: `sqrt(vA) * A + sqrt(vD) * D + sqrt(vC) * C + sqrt(vE) * E`. En `descomponer_ace()`, de $r_{\text{MZ}} = A + C$ y $r_{\text{DZ}} = 0{,}5\,A + C$ salen `A = 2 * (r_mz - r_dz)`, `C = 2 * r_dz - r_mz` y `E = 1 - r_mz`.
+:::
+
+::: {.solution exercise="ace"}
+`sqrt(vA) * A + sqrt(vD) * D + sqrt(vC) * C + sqrt(vE) * E` en `simular_gemelos()` y `c(A = 2 * (r_mz - r_dz), C = 2 * r_dz - r_mz, E = 1 - r_mz)` en `descomponer_ace()`.
+:::
+:::
+
+::::
