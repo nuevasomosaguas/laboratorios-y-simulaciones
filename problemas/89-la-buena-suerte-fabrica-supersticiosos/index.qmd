@@ -1,0 +1,253 @@
+---
+title: "¿Por qué la buena suerte fabrica supersticiosos?"
+subtitle: "Aprendizaje por refuerzo de Bush y Mosteller en entornos generosos"
+numero: 89
+nivel: 2
+duracion: "30 min"
+lectura: "[Lave y March (1975/1993)](https://nuevasomosaguas.github.io/biblioteca.html#smaldino2023modeling); Bush y Mosteller (1955); Levitt y March (1988)"
+dificultad: "Intermedio"
+categories: [equilibrios y dinámica, modelos de agentes]
+---
+
+::: {.callout-note appearance="minimal"}
+**La pregunta.** Si dos acciones tienen exactamente la misma probabilidad de éxito, ¿por qué tanta gente acaba convencida de que una funciona y la otra no?
+:::
+
+## El problema
+
+Imagina una paloma ante dos teclas, A y B, que dan comida con la misma probabilidad $\pi_A = \pi_B$. O imagina dos campañas publicitarias idénticas, o dos remedios igual de inútiles ante un catarro que se cura solo en una semana. En 1948, B. F. Skinner dio grano a unas palomas cada quince segundos sin importar qué hicieran; la mayoría desarrolló rituales rígidos porque coincidió que estaban girando la cabeza o picoteando una esquina justo cuando caía la comida.
+
+Robert Bush y Frederick Mosteller (1951, 1955) formalizaron ese mecanismo con una regla lineal de actualización de probabilidades. Cada agente empieza indiferente ($p_0 = 0{,}5$) y, en cada ronda, elige A con probabilidad $p$ o B con probabilidad $1 - p$:
+
+- Si elige **A** y recibe premio, refuerza A: $p_{t+1} = p_t + a(1 - p_t)$. Si fracasa, se aleja de A: $p_{t+1} = (1 - b)\,p_t$.
+- Si elige **B** y recibe premio, refuerza B (y reduce la probabilidad de A): $p_{t+1} = (1 - a)\,p_t$. Si fracasa, se aleja de B (y vuelve hacia A): $p_{t+1} = p_t + b(1 - p_t)$.
+
+Aquí $a \in (0, 1)$ mide cuánto pesa un éxito y $b \in [0, 1)$ cuánto pesa un fracaso. Cuando $a = b > 0$, el modelo tiene un equilibrio en valor esperado:
+
+$$p^* = \frac{1 - \pi_B}{(1 - \pi_A) + (1 - \pi_B)}$$
+
+Cuando $\pi_A = \pi_B$, ese equilibrio predice $p^* = 0{,}50$. Pero esa media esconde una trampa: si los premios abundan (entornos muy generosos) o los fracasos apenas corrigen ($b$ pequeño), una racha inicial de buena suerte empuja al agente hacia un extremo antes de que tenga ocasión de comprobar la otra opción. Una vez cerca de $p = 1$ o $p = 0$, casi siempre repite la misma tecla y apenas recibe información para desmentir su creencia.
+
+## Tu tarea
+
+Completa la función `actualizar_bm()` para el caso en que el agente elige B (`p_si_B`) y la función `equilibrio_bm()` con la fórmula teórica $p^*$. Después ejecuta el bloque y observa qué ocurre con $2.000$ agentes en $200$ rondas cuando el entorno pasa de duro a muy generoso, cuando $b = 0$ y cuando B es mejor que A.
+
+```{webr}
+#| exercise: supersticion
+#| caption: "Tu código"
+set.seed(1955)
+
+actualizar_bm <- function(p, eligio_A, premio, a = 0.25, b = 0.25) {
+  p_si_A <- ifelse(premio, p + a * (1 - p), (1 - b) * p)
+  p_si_B <- ______
+  ifelse(eligio_A, p_si_A, p_si_B)
+}
+
+equilibrio_bm <- function(pi_A, pi_B) {
+  ______
+}
+
+simular <- function(pi_A, pi_B, n = 2000, rondas = 200, a = 0.25, b = 0.25, guardar = 0L) {
+  p <- rep(0.5, n)
+  trazas <- if (guardar > 0L) matrix(0.5, nrow = rondas + 1L, ncol = guardar) else NULL
+  for (t in seq_len(rondas)) {
+    eligio_A <- runif(n) < p
+    prob_exito <- ifelse(eligio_A, pi_A, pi_B)
+    premio <- runif(n) < prob_exito
+    p <- actualizar_bm(p, eligio_A, premio, a = a, b = b)
+    if (guardar > 0L) trazas[t + 1L, ] <- p[seq_len(guardar)]
+  }
+  list(p = p, trazas = trazas)
+}
+
+escenarios <- list(
+  list(nombre = "Duro (0,20)",          pi_A = 0.20, pi_B = 0.20, b = 0.25),
+  list(nombre = "Neutro (0,50)",        pi_A = 0.50, pi_B = 0.50, b = 0.25),
+  list(nombre = "Generoso (0,80)",      pi_A = 0.80, pi_B = 0.80, b = 0.25),
+  list(nombre = "Muy generoso (0,95)",  pi_A = 0.95, pi_B = 0.95, b = 0.25),
+  list(nombre = "Solo premio (b = 0)",  pi_A = 0.50, pi_B = 0.50, b = 0.00),
+  list(nombre = "B mejor (0,60/0,80)",  pi_A = 0.60, pi_B = 0.80, b = 0.25),
+  list(nombre = "B mejor, solo premio", pi_A = 0.60, pi_B = 0.80, b = 0.00)
+)
+
+res <- lapply(escenarios, function(e) {
+  sim <- simular(e$pi_A, e$pi_B, b = e$b, guardar = 4L)
+  eq <- if (e$b > 0) round(equilibrio_bm(e$pi_A, e$pi_B), 2) else NA_real_
+  list(
+    tabla = data.frame(
+      escenario = e$nombre,
+      media_p   = round(mean(sim$p), 2),
+      eq_bm     = eq,
+      dt_p      = round(sd(sim$p), 2),
+      en_A_90   = round(100 * mean(sim$p >= 0.90), 2),
+      en_B_90   = round(100 * mean(sim$p <= 0.10), 2),
+      extremos  = round(100 * mean(sim$p >= 0.90 | sim$p <= 0.10), 2)
+    ),
+    p = sim$p,
+    trazas = sim$trazas
+  )
+})
+
+tabla <- do.call(rbind, lapply(res, `[[`, "tabla"))
+print(tabla, row.names = FALSE)
+
+par(mfrow = c(1, 2), mar = c(4, 4, 3, 1))
+hist(res[[4]]$p, breaks = seq(0, 1, by = 0.05), col = "steelblue", border = "white",
+     main = "Muy generoso (0,95): p final", xlab = "Probabilidad de elegir A (p)", ylab = "Agentes")
+abline(v = c(0.10, 0.90), lty = 2, col = "firebrick")
+
+matplot(0:200, res[[4]]$trazas, type = "l", lty = 1, lwd = 1.5, ylim = c(0, 1),
+        col = c("firebrick", "steelblue", "darkgreen", "darkorange"),
+        main = "4 agentes en entorno 0,95", xlab = "Ronda", ylab = "Probabilidad de elegir A (p)")
+abline(h = c(0.10, 0.90), lty = 2, col = "gray50")
+```
+
+::: {.hint}
+1. Si el agente elige B (`eligio_A == FALSE`) y gana (`premio == TRUE`), B se refuerza y la probabilidad de A baja multiplicándose por $(1 - a)$: `(1 - a) * p`.
+2. Si elige B y falla (`premio == FALSE`), se aleja de B y la probabilidad de A sube hacia $1$: `p + b * (1 - p)`.
+3. En `equilibrio_bm(pi_A, pi_B)`, el numerador es la tasa de fracaso de B (`1 - pi_B`) y el denominador la suma de las tasas de fracaso de ambas opciones: `(1 - pi_A) + (1 - pi_B)`.
+:::
+
+::: {.solution}
+```{webr}
+#| exercise: supersticion
+#| solution: true
+set.seed(1955)
+
+actualizar_bm <- function(p, eligio_A, premio, a = 0.25, b = 0.25) {
+  p_si_A <- ifelse(premio, p + a * (1 - p), (1 - b) * p)
+  p_si_B <- ifelse(premio, (1 - a) * p, p + b * (1 - p))
+  ifelse(eligio_A, p_si_A, p_si_B)
+}
+
+equilibrio_bm <- function(pi_A, pi_B) {
+  (1 - pi_B) / ((1 - pi_A) + (1 - pi_B))
+}
+
+simular <- function(pi_A, pi_B, n = 2000, rondas = 200, a = 0.25, b = 0.25, guardar = 0L) {
+  p <- rep(0.5, n)
+  trazas <- if (guardar > 0L) matrix(0.5, nrow = rondas + 1L, ncol = guardar) else NULL
+  for (t in seq_len(rondas)) {
+    eligio_A <- runif(n) < p
+    prob_exito <- ifelse(eligio_A, pi_A, pi_B)
+    premio <- runif(n) < prob_exito
+    p <- actualizar_bm(p, eligio_A, premio, a = a, b = b)
+    if (guardar > 0L) trazas[t + 1L, ] <- p[seq_len(guardar)]
+  }
+  list(p = p, trazas = trazas)
+}
+
+escenarios <- list(
+  list(nombre = "Duro (0,20)",          pi_A = 0.20, pi_B = 0.20, b = 0.25),
+  list(nombre = "Neutro (0,50)",        pi_A = 0.50, pi_B = 0.50, b = 0.25),
+  list(nombre = "Generoso (0,80)",      pi_A = 0.80, pi_B = 0.80, b = 0.25),
+  list(nombre = "Muy generoso (0,95)",  pi_A = 0.95, pi_B = 0.95, b = 0.25),
+  list(nombre = "Solo premio (b = 0)",  pi_A = 0.50, pi_B = 0.50, b = 0.00),
+  list(nombre = "B mejor (0,60/0,80)",  pi_A = 0.60, pi_B = 0.80, b = 0.25),
+  list(nombre = "B mejor, solo premio", pi_A = 0.60, pi_B = 0.80, b = 0.00)
+)
+
+res <- lapply(escenarios, function(e) {
+  sim <- simular(e$pi_A, e$pi_B, b = e$b, guardar = 4L)
+  eq <- if (e$b > 0) round(equilibrio_bm(e$pi_A, e$pi_B), 2) else NA_real_
+  list(
+    tabla = data.frame(
+      escenario = e$nombre,
+      media_p   = round(mean(sim$p), 2),
+      eq_bm     = eq,
+      dt_p      = round(sd(sim$p), 2),
+      en_A_90   = round(100 * mean(sim$p >= 0.90), 2),
+      en_B_90   = round(100 * mean(sim$p <= 0.10), 2),
+      extremos  = round(100 * mean(sim$p >= 0.90 | sim$p <= 0.10), 2)
+    ),
+    p = sim$p,
+    trazas = sim$trazas
+  )
+})
+
+tabla <- do.call(rbind, lapply(res, `[[`, "tabla"))
+print(tabla, row.names = FALSE)
+
+par(mfrow = c(1, 2), mar = c(4, 4, 3, 1))
+hist(res[[4]]$p, breaks = seq(0, 1, by = 0.05), col = "steelblue", border = "white",
+     main = "Muy generoso (0,95): p final", xlab = "Probabilidad de elegir A (p)", ylab = "Agentes")
+abline(v = c(0.10, 0.90), lty = 2, col = "firebrick")
+
+matplot(0:200, res[[4]]$trazas, type = "l", lty = 1, lwd = 1.5, ylim = c(0, 1),
+        col = c("firebrick", "steelblue", "darkgreen", "darkorange"),
+        main = "4 agentes en entorno 0,95", xlab = "Ronda", ylab = "Probabilidad de elegir A (p)")
+abline(h = c(0.10, 0.90), lty = 2, col = "gray50")
+```
+:::
+
+```{webr}
+#| exercise: supersticion
+#| check: true
+val <- function(expr) tryCatch(as.numeric(expr), error = function(err) NA_real_)
+
+fn_act <- get0("actualizar_bm", envir = .envir_result)
+fn_eq  <- get0("equilibrio_bm", envir = .envir_result)
+tabla_res <- get0("tabla", envir = .envir_result)
+
+if (!is.function(fn_act) || !is.function(fn_eq)) {
+  list(correct = FALSE, message = "Faltan actualizar_bm() o equilibrio_bm() en tu código.")
+} else {
+  r_premio_B <- val(fn_act(0.5, FALSE, TRUE,  a = 0.25, b = 0.25))
+  r_fallo_B  <- val(fn_act(0.5, FALSE, FALSE, a = 0.25, b = 0.25))
+  r_premio_B2 <- val(fn_act(0.2, FALSE, TRUE,  a = 0.25, b = 0.25))
+  r_fallo_B2  <- val(fn_act(0.2, FALSE, FALSE, a = 0.25, b = 0.25))
+  r_vec      <- val(fn_act(c(0.5, 0.5, 0.5, 0.5),
+                           c(TRUE, TRUE, FALSE, FALSE),
+                           c(TRUE, FALSE, TRUE, FALSE),
+                           a = 0.25, b = 0.25))
+  r_eq_sim   <- val(fn_eq(0.80, 0.80))
+  r_eq_asim  <- val(fn_eq(0.60, 0.80))
+
+  if (length(r_premio_B) != 1L || is.na(r_premio_B) || length(r_fallo_B) != 1L || is.na(r_fallo_B) ||
+      length(r_premio_B2) != 1L || is.na(r_premio_B2) || length(r_fallo_B2) != 1L || is.na(r_fallo_B2)) {
+    list(correct = FALSE, message = "actualizar_bm() debe devolver un número válido cuando eligio_A es FALSE.")
+  } else if (length(r_vec) != 4L || anyNA(r_vec)) {
+    list(correct = FALSE, message = "actualizar_bm() debe funcionar con vectores (usa ifelse, no if/else).")
+  } else if (!isTRUE(all.equal(r_premio_B, 0.375, tolerance = 1e-6)) ||
+             !isTRUE(all.equal(r_premio_B2, 0.15, tolerance = 1e-6))) {
+    list(correct = FALSE, message = "Si elige B y gana, B se refuerza y la probabilidad de A baja multiplicándose por (1 - a): desde 0,50 con a = 0,25 debe quedar 0,375 (y desde 0,20, 0,15).")
+  } else if (!isTRUE(all.equal(r_fallo_B, 0.625, tolerance = 1e-6)) ||
+             !isTRUE(all.equal(r_fallo_B2, 0.40, tolerance = 1e-6))) {
+    list(correct = FALSE, message = "Si elige B y falla, el agente se aleja de B y la probabilidad de A sube con p + b * (1 - p): desde 0,50 con b = 0,25 debe quedar 0,625 (y desde 0,20, 0,40).")
+  } else if (!isTRUE(all.equal(r_vec[3:4], c(0.375, 0.625), tolerance = 1e-6))) {
+    list(correct = FALSE, message = "actualizar_bm() no coincide cuando procesa varios agentes a la vez. Revisa que p_si_B use ifelse().")
+  } else if (length(r_eq_sim) != 1L || is.na(r_eq_sim) || !isTRUE(all.equal(r_eq_sim, 0.5, tolerance = 1e-6)) ||
+             length(r_eq_asim) != 1L || is.na(r_eq_asim) || !isTRUE(all.equal(r_eq_asim, 1 / 3, tolerance = 1e-6))) {
+    list(correct = FALSE, message = "equilibrio_bm(pi_A, pi_B) debe calcular (1 - pi_B) / ((1 - pi_A) + (1 - pi_B)). Con pi_A = 0,60 y pi_B = 0,80 da 0,333.")
+  } else if (!is.data.frame(tabla_res) || nrow(tabla_res) != 7L) {
+    list(correct = FALSE, message = "La simulación debe producir la tabla con los 7 escenarios.")
+  } else {
+    ext_duro <- tabla_res$extremos[1]
+    ext_gen  <- tabla_res$extremos[4]
+    list(
+      correct = TRUE,
+      message = paste0(
+        "Correcto. Con dos opciones idénticas y aprendizaje a = b = 0,25, la media queda en 0,50 pero los supersticiosos (p >= 0,90 o p <= 0,10) pasan de ",
+        format(ext_duro, decimal.mark = ","), "% en el entorno duro al ",
+        format(ext_gen, decimal.mark = ","), "% en el muy generoso."
+      )
+    )
+  }
+}
+```
+
+## Qué está pasando
+
+En todos los escenarios simétricos la media de $p$ ronda $0{,}50$, igual que predice el equilibrio teórico. Sin embargo, cuando ambas opciones aciertan con el mismo porcentaje, la distribución cambia por completo según la generosidad del entorno:
+
+- **Entorno duro ($0{,}20$) y neutro ($0{,}50$).** En el entorno duro solo un $0{,}35\%$ de los agentes termina encerrado en un extremo ($p \ge 0{,}90$ o $p \le 0{,}10$), y en el neutro un $2{,}20\%$. Como los fracasos son frecuentes, cualquier racha se corrige pronto y nadie se queda atascado en una falsa certeza.
+- **Entorno muy generoso ($0{,}95$).** Aunque las dos teclas son idénticas, un $56{,}10\%$ acaba en un extremo ($27{,}75\%$ convencido de A y $28{,}35\%$ de B). La mayoría de los agentes sale de la simulación segura de que una opción es superior porque casi nunca falla al probarla.
+- **Solo premio ($b = 0$).** Sin castigo ante el fracaso, el $99{,}85\%$ se polariza en el escenario simétrico ($52{,}20\%$ en A y $47{,}65\%$ en B). Y cuando B es mejor ($0{,}60$ frente a $0{,}80$), un $22{,}45\%$ sigue atrapado en la opción inferior A por haber tenido suerte al principio.
+- **Tasa de aprendizaje.** Si bajas $a$ y $b$ de $0{,}25$ a $0{,}05$ en `simular()`, la superstición se frena porque hacen falta muchas más coincidencias seguidas para cruzar un umbral: en el entorno muy generoso ($0{,}95$) los extremos caen al $5{,}90\%$, y con $b = 0$ al $7{,}95\%$. Pero si $b = 0$ y B es mejor ($0{,}60/0{,}80$), la media de $p$ baja a $0{,}15$ y la proporción atascada en A cae al $0{,}25\%$.
+
+En organizaciones y mercados pasa algo parecido (Levitt y March, 1988; Denrell y March, 2001): las épocas de bonanza o los sistemas que solo premian éxitos fabrican más aprendizaje supersticioso que los entornos exigentes, porque casi nadie sufre el coste de equivocarse y casi nadie explora la alternativa que descartó al principio.
+
+## Para seguir
+
+- Prueba a cambiar `a = 0.05` y `b = 0.05` en `simular()` y comprueba cuánto tarda en aparecer la polarización.
+- Observa qué ocurre con el escenario `B mejor` si haces que A sea casi tan buena como B (`pi_A = 0.90`, `pi_B = 0.95`): ¿qué fracción de agentes acaba convencida de la opción peor?
