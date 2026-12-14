@@ -8,7 +8,15 @@ website:
   title: "Laboratorios y simulaciones"
   site-url: "https://nuevasomosaguas.github.io/laboratorios-y-simulaciones"
   repo-url: "https://github.com/nuevasomosaguas/laboratorios-y-simulaciones"
+  description: "Problemas interactivos de ciencias sociales cuantitativas que se resuelven con R en el navegador."
   favicon: https://nuevasomosaguas.github.io/images/logo/favicon.svg
+  image: https://nuevasomosaguas.github.io/images/logo/vista-previa.png
+  open-graph:
+    locale: es_ES
+    image-width: 1200
+    image-height: 630
+  twitter-card:
+    card-style: summary_large_image
   # Las flechas de anterior y siguiente siguen el orden de la barra lateral.
   page-navigation: true
   navbar:
