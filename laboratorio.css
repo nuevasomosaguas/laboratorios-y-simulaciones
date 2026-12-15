@@ -12,7 +12,7 @@
 
 /* La interfaz y los títulos, en Inter; el texto, en EB Garamond. */
 h1, h2, h3, h4, h5, h6, .navbar, .sidebar, .nav-page, .btn, .card-header,
-.callout-header, .alert, .quarto-listing-table, .quarto-listing-category, .quarto-title-meta {
+.callout-header, .alert, .quarto-listing-table, .quarto-listing-category, .quarto-title-meta, .pagination {
   font-family: "Inter", system-ui, sans-serif;
 }
 
@@ -86,3 +86,61 @@ a.resuelto::after { content: " ✓"; color: #18bc9c; }
   color: var(--exercise-editor-hl-fu);
 }
 .cm-tooltip-autocomplete li[aria-selected] .cm-completionMatchedText { color: inherit; }
+
+/* Paginación del índice: flatly y darkly pintan texto blanco sobre verde/turquesa brillante
+   (contraste < 2,5:1), y quarto-listing.scss fija color estático en active/disabled. */
+ul.pagination {
+  --bs-pagination-color: #212529;
+  --bs-pagination-bg: #f1f3f5;
+  --bs-pagination-border-width: 1px;
+  --bs-pagination-border-color: #ced4da;
+  --bs-pagination-hover-color: #111111;
+  --bs-pagination-hover-bg: #e2e6ea;
+  --bs-pagination-hover-border-color: #adb5bd;
+  --bs-pagination-focus-color: #111111;
+  --bs-pagination-focus-bg: #e2e6ea;
+  --bs-pagination-active-color: #ffffff;
+  --bs-pagination-active-bg: #1a1a1a;
+  --bs-pagination-active-border-color: #1a1a1a;
+  --bs-pagination-disabled-color: #6c757d;
+  --bs-pagination-disabled-bg: #f8f9fa;
+  --bs-pagination-disabled-border-color: #dee2e6;
+}
+ul.pagination li.page-item > a.page-link {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+ul.pagination li.active > a.page-link {
+  color: var(--bs-pagination-active-color);
+  background-color: var(--bs-pagination-active-bg);
+  border-color: var(--bs-pagination-active-border-color);
+  font-weight: 700;
+}
+ul.pagination li.disabled > a.page-link {
+  color: var(--bs-pagination-disabled-color);
+}
+
+body.quarto-dark ul.pagination {
+  --bs-pagination-color: #f1f3f5;
+  --bs-pagination-bg: #2f2f2f;
+  --bs-pagination-border-color: #495057;
+  --bs-pagination-hover-color: #ffffff;
+  --bs-pagination-hover-bg: #3d3d3d;
+  --bs-pagination-hover-border-color: #6c757d;
+  --bs-pagination-focus-color: #ffffff;
+  --bs-pagination-focus-bg: #3d3d3d;
+  --bs-pagination-active-color: #111111;
+  --bs-pagination-active-bg: #18bc9c;
+  --bs-pagination-active-border-color: #18bc9c;
+  --bs-pagination-disabled-color: #868e96;
+  --bs-pagination-disabled-bg: #262626;
+  --bs-pagination-disabled-border-color: #3a3a3a;
+}
+body.quarto-dark ul.pagination li.active > a.page-link {
+  color: var(--bs-pagination-active-color);
+  background-color: var(--bs-pagination-active-bg);
+  border-color: var(--bs-pagination-active-border-color);
+}
+body.quarto-dark ul.pagination li.disabled > a.page-link {
+  color: var(--bs-pagination-disabled-color);
+}
