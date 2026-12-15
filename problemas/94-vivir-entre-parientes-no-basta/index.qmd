@@ -1,0 +1,561 @@
+---
+title: "¿Por qué vivir entre parientes no basta para el altruismo?"
+numero: 94
+nivel: 3
+dificultad: "Avanzado"
+duracion: "40 min"
+lectura: "[Hamilton (1964)](https://nuevasomosaguas.github.io/biblioteca.html#hamilton1964genetical); [McElreath y Boyd (2007)](https://nuevasomosaguas.github.io/biblioteca.html#mcelreath2007mathematical); Taylor (1992); West, Pen y Griffin (2002)"
+categories: [biología, equilibrios y dinámica, efectos de segundo orden]
+description: "La regla de Hamilton (r·b > c) clava cuándo prospera la ayuda entre hermanos, medio hermanos o primos. Si el parentesco nace de no mudarse nunca, la competencia local entre parientes anula la ventaja por completo, incluso con b/c = 10."
+page-layout: full
+# Los bloques {webr} se ejecutan en el navegador: al renderizar no hace falta ni R ni Python.
+engine: markdown
+---
+
+:::: {.laboratorio}
+
+::: {.enunciado}
+En 1955, J. B. S. Haldane echó una cuenta en *New Biology*: si te lanzas a un río con un 10% de probabilidad de ahogarte para salvar a un niño, y el niño es tu hijo o tu hermano, salvas cinco copias de tu alelo por cada una que arriesgas; si es tu nieto o sobrino, dos y media; si es tu primo hermano, la ventaja apenas se nota. De esa cuenta salió la frase que John Maynard Smith le oyó en un pub: daría la vida por dos hermanos u ocho primos. Nueve años después, William D. Hamilton (1964) convirtió la idea en una desigualdad general: un alelo altruista que cuesta $c$ hijos al actor y da $b$ hijos al receptor se extiende si $r\,b > c$, donde $r$ es el parentesco entre ambos.
+
+Hamilton (1964) propuso además un atajo elegante: bastaría con que las crías se quedaran cerca de donde nacieron (población **viscosa**, con tasa de dispersión $d$ baja) para que sus vecinos fueran parientes y el altruismo prosperara sin necesidad de reconocer a nadie. En 1992, Peter Taylor demostró que ese atajo falla: si los recursos del barrio tienen un aforo fijo, vivir rodeado de parientes no sirve para nada, por alto que sea $r$ o la razón $b/c$.
+
+Para comprobar ambos resultados en el código hacen falta dos piezas:
+
+1. **Parentesco por regresión** (Hamilton, 1970; Queller, 1985; McElreath y Boyd, 2007): si $g_i$ es el valor genético del actor y $g_j$ el de su pareja de interacción (o la media $\bar{g}_{-i}$ de los otros $N - 1$ vecinos del parche), el parentesco es la pendiente de regresión:
+   $$r = \frac{\operatorname{Cov}(g_i, g_j)}{\operatorname{Var}(g_i)}.$$
+   Este $r$ mide cuánto se parecen por encima de la media poblacional, sin confundirlo con la fracción bruta de ADN compartido. Además, cuando $\operatorname{Var}(g_j) \neq \operatorname{Var}(g_i)$, la pendiente `cov() / var()` difiere de la correlación simétrica `cor()`.
+2. **Competencia local y parentesco efectivo** (Taylor, 1992; Queller, 1994; West, Pen y Griffin, 2002): en parches de $N$ individuos haploides donde una fracción $\alpha \in [0, 1]$ de la competencia ocurre dentro del parche (`local` en el código), cada acto altruista añade $(b - c)$ crías netas al parche. Una fracción $\alpha(1 - d)^2$ de esas crías se queda en casa y desplaza a nativos cuyo parentesco medio con el actor (incluyéndose a sí mismo) es $r_{\text{parche}} = \tfrac{1}{N} + \tfrac{N - 1}{N}\,r$. Llamando $r_{\text{comp}} = \alpha(1 - d)^2\,r_{\text{parche}}$, el cambio neto de aptitud inclusiva es:
+   $$\Delta W = -c + r\,b - r_{\text{comp}}\,(b - c) > 0.$$
+
+La simulación corre `140` generaciones con `beneficio = 0,15` y `coste = 0,05` ($b/c = 3$) en dos bloques:
+
+* **`parentela`:** `2.500` parejas diploides (`5.000` individuos) con segregación mendeliana real de dos alelos ($g \in \{0,\; 0{,}5,\; 1\}$, frecuencia inicial $p_0 = 0{,}40$) y competencia global, emparejadas como `1. Hermanos` ($r = 0{,}50$), `2. Medio hermanos` ($r = 0{,}25$), `3. Primos` ($r = 0{,}125$) y `4. Desconocidos` ($r = 0$).
+* **`viscosidad`:** `600` parches de `N = 4` individuos haploides tras `30` generaciones neutras para equilibrar el parentesco ($r_{\text{teór}} = (1 - d)^2 / [N - (N - 1)(1 - d)^2] = 0{,}516$ con $d = 0{,}10$ y $0{,}155$ con $d = 0{,}35$). Los tres primeros escenarios parten de la misma matriz equilibrada `G_vis` (`d = 0,10`) cambiando solo la escala de competencia (`loc = 0`, `0,7` y `1`); los dos últimos suben la dispersión a `d = 0,35` y `d = 1,00` bajo competencia global.
+
+**Tu tarea.**
+
+1. Completa `parentesco(g_actor, g_pareja)` con la pendiente de regresión $\operatorname{Cov}(g_i, g_j) / \operatorname{Var}(g_i)$.
+2. Despeja $r_{\text{eff}}$ de $-c + r\,b - r_{\text{comp}}\,(b - c) > 0$ para escribir la condición como $r_{\text{eff}}\,b > c$, y completa `parentesco_efectivo(r, r_comp)` sin recortar a cero los valores negativos.
+3. Ejecuta el bloque y lee las tablas `parentela` y `viscosidad` junto a los dos gráficos. Compara qué ocurre cuando los parches viscosos tienen $r \approx 0{,}51$ pero cambia `local` (`0`, `0,7` y `1`).
+4. Cambia `beneficio <- 0.15` por `beneficio <- 0.25` ($b/c = 5$) y luego por `beneficio <- 0.50` ($b/c = 10$). ¿Qué parentescos y escenarios viscosos cambian de signo en cada salto? ¿Logra `b/c = 10` rescatar el altruismo en `3. Viscosa local`? Después devuélvelo a `0.15`.
+
+::: {.callout-note collapse="true"}
+## Qué está pasando
+
+Con `beneficio = 0,15` y `coste = 0,05` ($b/c = 3$), el umbral de Hamilton es $r_{\text{eff}} > c/b = 1/3 \approx 0{,}333$. La genética mendeliana en `parentela` reproduce al milímetro los parentescos teóricos y sus umbrales:
+
+* `1. Hermanos` logra `r_emp = 0,498` (`rb_menos_c = +0,025`) y el alelo altruista sube de `0,401` a **`0,767`**.
+* `2. Medio hermanos` (`r_emp = 0,250`, `−0,012`), `3. Primos` (`r_emp = 0,124`, `−0,031`) y `4. Desconocidos` (`r_emp = −0,005`, `−0,051`) quedan por debajo del umbral y caen a **`0,203`**, **`0,069`** y **`0,023`**.
+
+En `viscosidad`, `d = 0,10` acumula un parentesco entre vecinos de `0,513–0,516` (teórico `0,516`, más alto incluso que entre hermanos). Pese a partir de la misma matriz `G_vis` (`p_ini = 0,362`), la escala de competencia decide el destino del alelo:
+
+* `1. Viscosa global (d=0,10, loc=0)`: nadie desplaza a sus vecinos (`r_comp = 0`, `r_eff = 0,513`, `rb_menos_c = +0,027`) y el altruismo trepa hasta **`0,950`**.
+* `2. Viscosa mixta (d=0,10, loc=0,7)`: los desplazamientos locales (`r_comp = 0,361`) rebajan `r_eff` a **`0,242`** (`−0,014`), y el alelo cae a **`0,069`** aunque el parentesco bruto (`0,516`) superaba el umbral $1/3$.
+* `3. Viscosa local (d=0,10, loc=1)`: en un parche de aforo fijo en equilibrio se cumple $r = (1 - d)^2\,r_{\text{parche}}$, así que `r_comp = 0,515` empata con `r_emp = 0,514`. Cada hijo extra que das a un vecino expulsa a un pariente igual de cercano del mismo parche. El parentesco efectivo cae a **`r_eff = −0,001`** (`rb_menos_c = −0,050`) y el altruismo se hunde a **`0,028`**. Es la cancelación de Taylor (1992).
+* `4. Dispersión media (d=0,35, loc=0)` y `5. Mezcla total (d=1,00, loc=0)`: aunque la competencia sea global, dispersarse diluye el parentesco a `0,152` (teórico `0,155`) y `0,001`, y el alelo cae a **`0,035`** y **`0,000`**.
+
+Tres detalles técnicos explican por qué importa escribir bien las dos funciones:
+
+1. **Parentesco por encima de la media:** en `G_mez` (desconocidos), dos vecinos elegidos al azar tienen el mismo alelo el **50,8%** de las veces, pero $r \approx 0$ porque esa coincidencia iguala la esperada al azar en la población. Confundir similitud bruta con $r$ lleva a invocar la regla de Hamilton donde la covarianza es nula.
+2. **Pendiente frente a correlación:** en `G_vis`, la media de los tres vecinos tiene menor varianza que un individuo solo. Usar `cor()` inflaría el parentesco a **`0,669`** frente al **`0,564`** exacto de la pendiente de regresión y rompería la identidad $r_{\text{parche}} = \tfrac{1}{N} + \tfrac{N - 1}{N}\,r$.
+3. **Malevolencia (*spite*):** si alguien ayudara a desconocidos ($r = 0$) compitiendo en casa con parientes ($r_{\text{comp}} > 0$), `parentesco_efectivo()` da un número negativo ($r_{\text{eff}} < 0$). Hamilton (1970) mostró que en ese caso la selección favorece lo contrario al altruismo: pagar un coste para dañar a rivales menos emparentados que la media del vecindario y despejar sitio para los propios parientes.
+
+Al subir `beneficio` en el paso 4 se comprueba el contraste entre parentesco de sangre y viscosidad:
+
+* Con `beneficio = 0,25` ($b/c = 5$): en `parentela` suben `1. Hermanos` (**`0,985`**) y `2. Medio hermanos` (**`0,712`**, umbral $b/c = 4$), mientras `3. Primos` (**`0,171`**) y `4. Desconocidos` (**`0,027`**) siguen bajando. En `viscosidad` suben `1. Viscosa global` (**`1,000`**) y `2. Viscosa mixta` (**`0,607`**, umbral $\approx 4{,}1$), `4. Dispersión media` sigue cayendo (**`0,164`**, umbral $\approx 6{,}5$) y `3. Viscosa local` muere en **`0,017`**.
+* Con `beneficio = 0,50` ($b/c = 10$): en `parentela` prosperan `1. Hermanos` (**`1,000`**), `2. Medio hermanos` (**`0,966`**) y `3. Primos` (**`0,594`**, umbral $b/c = 8$); solo caen los `4. Desconocidos` (**`0,028`**). En `viscosidad` suben `1. Viscosa global` (**`1,000`**), `2. Viscosa mixta` (**`0,961`**) y `4. Dispersión media` (**`0,970`**), pero `3. Viscosa local` (`r_emp = 0,504`, `r_eff = −0,009`) sigue hundiéndose a **`0,019`**, igual que `5. Mezcla total` (**`0,000`**). Ni multiplicar por diez el beneficio salva el altruismo cuando los beneficiarios compiten por las mismas plazas.
+
+La naturaleza y los experimentos confirman ambas caras del modelo. En las ardillas terrestres de Belding (*Spermophilus beldingi*), Paul Sherman (1977) observó que las hembras permanecen cerca de su madriguera natal junto a madres, hermanas e hijas y emiten muchas más llamadas de alarma ante depredadores que los machos adultos, que se dispersan. En un experimento de evolución con la bacteria *Pseudomonas aeruginosa*, Griffin, West y Buckling (2004) manipularon el parentesco y la escala de competencia sobre la producción de sideróforos (bienes públicos costosos): el parentesco, la escala de competencia y su interacción explicaron el **94%** de la varianza en la frecuencia final de cooperadores, confirmando a la vez a Hamilton (1964) y a Taylor (1992).
+
+Fuera del parentesco cercano, la viscosidad solo promueve cooperación si algo desacopla la escala de ayuda de la escala de competencia, como la dispersión en grupo (gemación de parches), el reconocimiento previo de parientes o generaciones solapadas. En humanos, el **93%–95%** de la variación genética reside dentro de las poblaciones locales y solo un **3%–5%** separa a los grandes grupos continentales (Rosenberg et al., 2002): el parentesco medio entre coétnicos no emparentados es minúsculo, así que explicar la cooperación a gran escala con la regla de Hamilton exige sinergias no aditivas (Queller, 1985) o instituciones culturales. El mecanismo enlaza con [*El altruista que pierde en cada grupo y gana en el total*](../24-ecuacion-de-price/), [*Cuando el azar puede más que la selección*](../46-deriva-genetica/) y [*Dos aldeas en equilibrio, una muestra que no lo está*](../11-hardy-weinberg/).
+
+Griffin, A. S., West, S. A. y Buckling, A. (2004). Cooperation and competition in pathogenic bacteria. *Nature*, 430(7003), 1024–1027.
+
+Haldane, J. B. S. (1955). Population genetics. *New Biology*, 18, 34–51.
+
+Hamilton, W. D. (1964). The genetical evolution of social behaviour. I y II. *Journal of Theoretical Biology*, 7(1), 1–16 y 17–52.
+
+Hamilton, W. D. (1970). Selfish and spiteful behaviour in an evolutionary model. *Nature*, 228(5277), 1218–1220.
+
+McElreath, R. y Boyd, R. (2007). *Mathematical Models of Social Evolution: A Guide for the Perplexed*. Chicago: University of Chicago Press.
+
+Queller, D. C. (1985). Kinship, reciprocity and synergism in the evolution of social behaviour. *Nature*, 318(6044), 366–367.
+
+Queller, D. C. (1994). Genetic relatedness in viscous populations. *Evolutionary Ecology*, 8(1), 70–73.
+
+Rosenberg, N. A., Pritchard, J. K., Weber, J. L., Cann, H. M., Kidd, K. K., Zhivotovsky, L. A. y Feldman, M. W. (2002). Genetic structure of human populations. *Science*, 298(5602), 2381–2385.
+
+Sherman, P. W. (1977). Nepotism and the evolution of alarm calls. *Science*, 197(4310), 1246–1253.
+
+Taylor, P. D. (1992). Altruism in viscous populations—an inclusive fitness model. *Evolutionary Ecology*, 6(4), 352–356.
+
+West, S. A., Pen, I. y Griffin, A. S. (2002). Cooperation and competition between relatives. *Science*, 296(5565), 72–75.
+:::
+:::
+
+::: {.ejercicio}
+```{webr}
+#| exercise: hamilton
+#| caption: "Tu código"
+set.seed(1964)
+
+beneficio <- 0.15
+coste <- 0.05
+
+# 1. Parentesco por regresión: Cov(g_actor, g_pareja) / Var(g_actor)
+parentesco <- function(g_actor, g_pareja) {
+  ______
+}
+
+# 2. Parentesco efectivo tras descontar competencia local (sin recortar a cero)
+parentesco_efectivo <- function(r, r_comp) {
+  ______
+}
+
+gameto <- function(idx, a1, a2) {
+  u <- rbinom(length(idx), 1L, 0.5)
+  u * a1[idx] + (1L - u) * a2[idx]
+}
+
+simular_parentela <- function(tipo, b, coste, p0 = 0.40, n_par = 2500L, gens = 140L) {
+  n_ind <- 2L * n_par
+  a1 <- rbinom(n_ind, 1L, p0)
+  a2 <- rbinom(n_ind, 1L, p0)
+  w  <- rep(1, n_ind)
+  tray <- numeric(gens + 1L)
+  tray[1L] <- mean(0.5 * (a1 + a2))
+  r_hist <- rep(NA_real_, gens)
+
+  for (t in seq_len(gens)) {
+    prob <- w / sum(w)
+    if (tipo == "hermanos") {
+      p <- sample.int(n_ind, n_par, replace = TRUE, prob = prob)
+      m <- sample.int(n_ind, n_par, replace = TRUE, prob = prob)
+      c1a <- gameto(p, a1, a2); c1b <- gameto(m, a1, a2)
+      c2a <- gameto(p, a1, a2); c2b <- gameto(m, a1, a2)
+    } else if (tipo == "medio_hermanos") {
+      p  <- sample.int(n_ind, n_par, replace = TRUE, prob = prob)
+      m1 <- sample.int(n_ind, n_par, replace = TRUE, prob = prob)
+      m2 <- sample.int(n_ind, n_par, replace = TRUE, prob = prob)
+      c1a <- gameto(p, a1, a2); c1b <- gameto(m1, a1, a2)
+      c2a <- gameto(p, a1, a2); c2b <- gameto(m2, a1, a2)
+    } else if (tipo == "primos") {
+      gp <- sample.int(n_ind, n_par, replace = TRUE, prob = prob)
+      gm <- sample.int(n_ind, n_par, replace = TRUE, prob = prob)
+      s1a <- gameto(gp, a1, a2); s1b <- gameto(gm, a1, a2)
+      s2a <- gameto(gp, a1, a2); s2b <- gameto(gm, a1, a2)
+      u1 <- sample.int(n_ind, n_par, replace = TRUE, prob = prob)
+      u2 <- sample.int(n_ind, n_par, replace = TRUE, prob = prob)
+      u_s1 <- rbinom(n_par, 1L, 0.5); u_s2 <- rbinom(n_par, 1L, 0.5)
+      c1a <- u_s1 * s1a + (1L - u_s1) * s1b; c1b <- gameto(u1, a1, a2)
+      c2a <- u_s2 * s2a + (1L - u_s2) * s2b; c2b <- gameto(u2, a1, a2)
+    } else {
+      p1 <- sample.int(n_ind, n_par, replace = TRUE, prob = prob)
+      m1 <- sample.int(n_ind, n_par, replace = TRUE, prob = prob)
+      p2 <- sample.int(n_ind, n_par, replace = TRUE, prob = prob)
+      m2 <- sample.int(n_ind, n_par, replace = TRUE, prob = prob)
+      c1a <- gameto(p1, a1, a2); c1b <- gameto(m1, a1, a2)
+      c2a <- gameto(p2, a1, a2); c2b <- gameto(m2, a1, a2)
+    }
+    g1 <- 0.5 * (c1a + c1b)
+    g2 <- 0.5 * (c2a + c2b)
+    p_act <- 0.5 * (mean(g1) + mean(g2))
+    if (p_act >= 0.05 && p_act <= 0.95) r_hist[t] <- parentesco(g1, g2)
+    w1 <- 1 - coste * g1 + b * g2
+    w2 <- 1 - coste * g2 + b * g1
+    a1 <- c(c1a, c2a); a2 <- c(c1b, c2b)
+    w  <- c(w1, w2)
+    tray[t + 1L] <- sum(w * 0.5 * (a1 + a2)) / sum(w)
+  }
+  r_emp <- mean(r_hist, na.rm = TRUE)
+  r_eff <- parentesco_efectivo(r_emp, 0)
+  list(tray = tray,
+       resumen = c(r_emp = r_emp, r_comp = 0, r_eff = r_eff,
+                   rb_menos_c = r_eff * b - coste,
+                   p_ini = tray[1L], p_fin = tray[gens + 1L]))
+}
+
+paso_parches <- function(G, b, coste, d, local) {
+  P <- nrow(G); N <- ncol(G)
+  vecinos <- (rowSums(G) - G) / (N - 1)
+  w <- 1 - coste * G + b * vecinos
+  w_p <- rowMeans(w)
+  w_g <- mean(w_p)
+  M_p <- (1 - d) * w_p + d * w_g
+
+  pesos_p <- ((1 - local) * M_p + local * w_g) / (P * w_g)
+  fuente <- findInterval((seq_len(P) - runif(1)) / P, cumsum(pesos_p)) + 1L
+  fuente[fuente > P] <- P
+
+  q_nat <- (1 - d) * w_p[fuente] / M_p[fuente]
+  es_nat <- matrix(runif(P * N) < rep(q_nat, times = N), nrow = P, ncol = N)
+
+  p_nat <- rowSums(w * G) / (N * w_p)
+  p_mig <- sum(w * G) / sum(w)
+
+  prob_alt <- ifelse(es_nat, rep(p_nat[fuente], times = N), p_mig)
+  matrix(rbinom(P * N, 1L, prob_alt), nrow = P, ncol = N)
+}
+
+equilibrar_parches <- function(P, N, d, p0 = 0.40, quemado = 30L) {
+  G <- matrix(rbinom(P * N, 1L, p0), nrow = P, ncol = N)
+  for (t in seq_len(quemado)) G <- paso_parches(G, 0, 0, d, local = 1)
+  G
+}
+
+simular_parches <- function(G0, b, coste, d, local, gens = 140L) {
+  G <- G0
+  N <- ncol(G)
+  tray <- numeric(gens + 1L)
+  tray[1L] <- mean(G)
+  r_hist <- rep(NA_real_, gens)
+  rp_hist <- rep(NA_real_, gens)
+
+  for (t in seq_len(gens)) {
+    p_act <- mean(G)
+    if (p_act >= 0.05 && p_act <= 0.95) {
+      vec <- (rowSums(G) - G) / (N - 1)
+      r_hist[t]  <- parentesco(as.vector(G), as.vector(vec))
+      rp_hist[t] <- parentesco(as.vector(G), rep(rowMeans(G), times = N))
+    }
+    G <- paso_parches(G, b, coste, d, local)
+    tray[t + 1L] <- mean(G)
+  }
+  r_emp  <- mean(r_hist, na.rm = TRUE)
+  r_parc <- mean(rp_hist, na.rm = TRUE)
+  r_comp <- local * (1 - d)^2 * r_parc
+  r_eff  <- parentesco_efectivo(r_emp, r_comp)
+  list(tray = tray,
+       resumen = c(r_emp = r_emp, r_comp = r_comp, r_eff = r_eff,
+                   rb_menos_c = r_eff * b - coste,
+                   p_ini = tray[1L], p_fin = tray[gens + 1L]))
+}
+
+tipos <- c("1. Hermanos" = "hermanos",
+           "2. Medio hermanos" = "medio_hermanos",
+           "3. Primos" = "primos",
+           "4. Desconocidos" = "desconocidos")
+res_par <- lapply(tipos, simular_parentela, b = beneficio, coste = coste)
+
+G_vis <- equilibrar_parches(P = 600L, N = 4L, d = 0.10, p0 = 0.40)
+G_med <- equilibrar_parches(P = 600L, N = 4L, d = 0.35, p0 = 0.40)
+G_mez <- equilibrar_parches(P = 600L, N = 4L, d = 1.00, p0 = 0.40)
+
+esc_vis <- list(
+  "1. Viscosa global (d=0,10, loc=0)"   = list(G0 = G_vis, d = 0.10, local = 0.0),
+  "2. Viscosa mixta (d=0,10, loc=0,7)"  = list(G0 = G_vis, d = 0.10, local = 0.7),
+  "3. Viscosa local (d=0,10, loc=1)"    = list(G0 = G_vis, d = 0.10, local = 1.0),
+  "4. Dispersión media (d=0,35, loc=0)" = list(G0 = G_med, d = 0.35, local = 0.0),
+  "5. Mezcla total (d=1,00, loc=0)"     = list(G0 = G_mez, d = 1.00, local = 0.0)
+)
+res_vis <- lapply(esc_vis, function(e) simular_parches(e$G0, beneficio, coste, e$d, e$local))
+
+parentela  <- t(sapply(res_par, `[[`, "resumen"))
+viscosidad <- t(sapply(res_vis, `[[`, "resumen"))
+
+gens <- 140L
+ejex <- 0:gens
+par(mfrow = c(1, 2), mar = c(4.5, 4, 3, 1))
+
+cols_p <- c("#18bc9c", "#2980b9", "#e67e22", "#c0392b")
+plot(ejex, res_par[[1]]$tray, type = "l", lwd = 2, col = cols_p[1],
+     ylim = c(0, 1.10), xlab = "Generación", ylab = "Frecuencia del alelo altruista",
+     main = paste0("Parentela mendeliana (b/c = ", format(round(beneficio / coste, 1), decimal.mark = ","), ")"))
+for (i in 2:4) lines(ejex, res_par[[i]]$tray, lwd = 2, col = cols_p[i])
+abline(h = 0.40, lty = 3, col = "grey65")
+legend("topleft", c("Hermanos (r = 0,50)", "Medio hermanos (r = 0,25)", "Primos (r = 0,125)", "Desconocidos (r = 0)"),
+       col = cols_p, lwd = 2, bty = "n", cex = 0.75)
+
+cols_v <- c("#18bc9c", "#2980b9", "#c0392b", "#e67e22", "grey50")
+ltys_v <- c(1, 1, 1, 2, 3)
+plot(ejex, res_vis[[1]]$tray, type = "l", lwd = 2, col = cols_v[1], lty = ltys_v[1],
+     ylim = c(0, 1.10), xlab = "Generación", ylab = "Frecuencia del alelo altruista",
+     main = "Parches viscosos (N = 4)")
+for (i in 2:5) lines(ejex, res_vis[[i]]$tray, lwd = 2, col = cols_v[i], lty = ltys_v[i])
+abline(h = mean(G_vis), lty = 3, col = "grey65")
+legend("topleft", c("Viscosa global (loc = 0)", "Viscosa mixta (loc = 0,7)", "Viscosa local (loc = 1)",
+                    "Disp. media (d = 0,35)", "Mezcla total (d = 1)"),
+       col = cols_v, lty = ltys_v, lwd = 2, bty = "n", cex = 0.75)
+
+list(parentela = round(parentela, 3), viscosidad = round(viscosidad, 3))
+```
+
+```{webr}
+#| exercise: hamilton
+#| solution: true
+set.seed(1964)
+
+beneficio <- 0.15
+coste <- 0.05
+
+parentesco <- function(g_actor, g_pareja) {
+  cov(g_actor, g_pareja) / var(g_actor)
+}
+
+parentesco_efectivo <- function(r, r_comp) {
+  (r - r_comp) / (1 - r_comp)
+}
+
+gameto <- function(idx, a1, a2) {
+  u <- rbinom(length(idx), 1L, 0.5)
+  u * a1[idx] + (1L - u) * a2[idx]
+}
+
+simular_parentela <- function(tipo, b, coste, p0 = 0.40, n_par = 2500L, gens = 140L) {
+  n_ind <- 2L * n_par
+  a1 <- rbinom(n_ind, 1L, p0)
+  a2 <- rbinom(n_ind, 1L, p0)
+  w  <- rep(1, n_ind)
+  tray <- numeric(gens + 1L)
+  tray[1L] <- mean(0.5 * (a1 + a2))
+  r_hist <- rep(NA_real_, gens)
+
+  for (t in seq_len(gens)) {
+    prob <- w / sum(w)
+    if (tipo == "hermanos") {
+      p <- sample.int(n_ind, n_par, replace = TRUE, prob = prob)
+      m <- sample.int(n_ind, n_par, replace = TRUE, prob = prob)
+      c1a <- gameto(p, a1, a2); c1b <- gameto(m, a1, a2)
+      c2a <- gameto(p, a1, a2); c2b <- gameto(m, a1, a2)
+    } else if (tipo == "medio_hermanos") {
+      p  <- sample.int(n_ind, n_par, replace = TRUE, prob = prob)
+      m1 <- sample.int(n_ind, n_par, replace = TRUE, prob = prob)
+      m2 <- sample.int(n_ind, n_par, replace = TRUE, prob = prob)
+      c1a <- gameto(p, a1, a2); c1b <- gameto(m1, a1, a2)
+      c2a <- gameto(p, a1, a2); c2b <- gameto(m2, a1, a2)
+    } else if (tipo == "primos") {
+      gp <- sample.int(n_ind, n_par, replace = TRUE, prob = prob)
+      gm <- sample.int(n_ind, n_par, replace = TRUE, prob = prob)
+      s1a <- gameto(gp, a1, a2); s1b <- gameto(gm, a1, a2)
+      s2a <- gameto(gp, a1, a2); s2b <- gameto(gm, a1, a2)
+      u1 <- sample.int(n_ind, n_par, replace = TRUE, prob = prob)
+      u2 <- sample.int(n_ind, n_par, replace = TRUE, prob = prob)
+      u_s1 <- rbinom(n_par, 1L, 0.5); u_s2 <- rbinom(n_par, 1L, 0.5)
+      c1a <- u_s1 * s1a + (1L - u_s1) * s1b; c1b <- gameto(u1, a1, a2)
+      c2a <- u_s2 * s2a + (1L - u_s2) * s2b; c2b <- gameto(u2, a1, a2)
+    } else {
+      p1 <- sample.int(n_ind, n_par, replace = TRUE, prob = prob)
+      m1 <- sample.int(n_ind, n_par, replace = TRUE, prob = prob)
+      p2 <- sample.int(n_ind, n_par, replace = TRUE, prob = prob)
+      m2 <- sample.int(n_ind, n_par, replace = TRUE, prob = prob)
+      c1a <- gameto(p1, a1, a2); c1b <- gameto(m1, a1, a2)
+      c2a <- gameto(p2, a1, a2); c2b <- gameto(m2, a1, a2)
+    }
+    g1 <- 0.5 * (c1a + c1b)
+    g2 <- 0.5 * (c2a + c2b)
+    p_act <- 0.5 * (mean(g1) + mean(g2))
+    if (p_act >= 0.05 && p_act <= 0.95) r_hist[t] <- parentesco(g1, g2)
+    w1 <- 1 - coste * g1 + b * g2
+    w2 <- 1 - coste * g2 + b * g1
+    a1 <- c(c1a, c2a); a2 <- c(c1b, c2b)
+    w  <- c(w1, w2)
+    tray[t + 1L] <- sum(w * 0.5 * (a1 + a2)) / sum(w)
+  }
+  r_emp <- mean(r_hist, na.rm = TRUE)
+  r_eff <- parentesco_efectivo(r_emp, 0)
+  list(tray = tray,
+       resumen = c(r_emp = r_emp, r_comp = 0, r_eff = r_eff,
+                   rb_menos_c = r_eff * b - coste,
+                   p_ini = tray[1L], p_fin = tray[gens + 1L]))
+}
+
+paso_parches <- function(G, b, coste, d, local) {
+  P <- nrow(G); N <- ncol(G)
+  vecinos <- (rowSums(G) - G) / (N - 1)
+  w <- 1 - coste * G + b * vecinos
+  w_p <- rowMeans(w)
+  w_g <- mean(w_p)
+  M_p <- (1 - d) * w_p + d * w_g
+
+  pesos_p <- ((1 - local) * M_p + local * w_g) / (P * w_g)
+  fuente <- findInterval((seq_len(P) - runif(1)) / P, cumsum(pesos_p)) + 1L
+  fuente[fuente > P] <- P
+
+  q_nat <- (1 - d) * w_p[fuente] / M_p[fuente]
+  es_nat <- matrix(runif(P * N) < rep(q_nat, times = N), nrow = P, ncol = N)
+
+  p_nat <- rowSums(w * G) / (N * w_p)
+  p_mig <- sum(w * G) / sum(w)
+
+  prob_alt <- ifelse(es_nat, rep(p_nat[fuente], times = N), p_mig)
+  matrix(rbinom(P * N, 1L, prob_alt), nrow = P, ncol = N)
+}
+
+equilibrar_parches <- function(P, N, d, p0 = 0.40, quemado = 30L) {
+  G <- matrix(rbinom(P * N, 1L, p0), nrow = P, ncol = N)
+  for (t in seq_len(quemado)) G <- paso_parches(G, 0, 0, d, local = 1)
+  G
+}
+
+simular_parches <- function(G0, b, coste, d, local, gens = 140L) {
+  G <- G0
+  N <- ncol(G)
+  tray <- numeric(gens + 1L)
+  tray[1L] <- mean(G)
+  r_hist <- rep(NA_real_, gens)
+  rp_hist <- rep(NA_real_, gens)
+
+  for (t in seq_len(gens)) {
+    p_act <- mean(G)
+    if (p_act >= 0.05 && p_act <= 0.95) {
+      vec <- (rowSums(G) - G) / (N - 1)
+      r_hist[t]  <- parentesco(as.vector(G), as.vector(vec))
+      rp_hist[t] <- parentesco(as.vector(G), rep(rowMeans(G), times = N))
+    }
+    G <- paso_parches(G, b, coste, d, local)
+    tray[t + 1L] <- mean(G)
+  }
+  r_emp  <- mean(r_hist, na.rm = TRUE)
+  r_parc <- mean(rp_hist, na.rm = TRUE)
+  r_comp <- local * (1 - d)^2 * r_parc
+  r_eff  <- parentesco_efectivo(r_emp, r_comp)
+  list(tray = tray,
+       resumen = c(r_emp = r_emp, r_comp = r_comp, r_eff = r_eff,
+                   rb_menos_c = r_eff * b - coste,
+                   p_ini = tray[1L], p_fin = tray[gens + 1L]))
+}
+
+tipos <- c("1. Hermanos" = "hermanos",
+           "2. Medio hermanos" = "medio_hermanos",
+           "3. Primos" = "primos",
+           "4. Desconocidos" = "desconocidos")
+res_par <- lapply(tipos, simular_parentela, b = beneficio, coste = coste)
+
+G_vis <- equilibrar_parches(P = 600L, N = 4L, d = 0.10, p0 = 0.40)
+G_med <- equilibrar_parches(P = 600L, N = 4L, d = 0.35, p0 = 0.40)
+G_mez <- equilibrar_parches(P = 600L, N = 4L, d = 1.00, p0 = 0.40)
+
+esc_vis <- list(
+  "1. Viscosa global (d=0,10, loc=0)"   = list(G0 = G_vis, d = 0.10, local = 0.0),
+  "2. Viscosa mixta (d=0,10, loc=0,7)"  = list(G0 = G_vis, d = 0.10, local = 0.7),
+  "3. Viscosa local (d=0,10, loc=1)"    = list(G0 = G_vis, d = 0.10, local = 1.0),
+  "4. Dispersión media (d=0,35, loc=0)" = list(G0 = G_med, d = 0.35, local = 0.0),
+  "5. Mezcla total (d=1,00, loc=0)"     = list(G0 = G_mez, d = 1.00, local = 0.0)
+)
+res_vis <- lapply(esc_vis, function(e) simular_parches(e$G0, beneficio, coste, e$d, e$local))
+
+parentela  <- t(sapply(res_par, `[[`, "resumen"))
+viscosidad <- t(sapply(res_vis, `[[`, "resumen"))
+
+gens <- 140L
+ejex <- 0:gens
+par(mfrow = c(1, 2), mar = c(4.5, 4, 3, 1))
+
+cols_p <- c("#18bc9c", "#2980b9", "#e67e22", "#c0392b")
+plot(ejex, res_par[[1]]$tray, type = "l", lwd = 2, col = cols_p[1],
+     ylim = c(0, 1.10), xlab = "Generación", ylab = "Frecuencia del alelo altruista",
+     main = paste0("Parentela mendeliana (b/c = ", format(round(beneficio / coste, 1), decimal.mark = ","), ")"))
+for (i in 2:4) lines(ejex, res_par[[i]]$tray, lwd = 2, col = cols_p[i])
+abline(h = 0.40, lty = 3, col = "grey65")
+legend("topleft", c("Hermanos (r = 0,50)", "Medio hermanos (r = 0,25)", "Primos (r = 0,125)", "Desconocidos (r = 0)"),
+       col = cols_p, lwd = 2, bty = "n", cex = 0.75)
+
+cols_v <- c("#18bc9c", "#2980b9", "#c0392b", "#e67e22", "grey50")
+ltys_v <- c(1, 1, 1, 2, 3)
+plot(ejex, res_vis[[1]]$tray, type = "l", lwd = 2, col = cols_v[1], lty = ltys_v[1],
+     ylim = c(0, 1.10), xlab = "Generación", ylab = "Frecuencia del alelo altruista",
+     main = "Parches viscosos (N = 4)")
+for (i in 2:5) lines(ejex, res_vis[[i]]$tray, lwd = 2, col = cols_v[i], lty = ltys_v[i])
+abline(h = mean(G_vis), lty = 3, col = "grey65")
+legend("topleft", c("Viscosa global (loc = 0)", "Viscosa mixta (loc = 0,7)", "Viscosa local (loc = 1)",
+                    "Disp. media (d = 0,35)", "Mezcla total (d = 1)"),
+       col = cols_v, lty = ltys_v, lwd = 2, bty = "n", cex = 0.75)
+
+list(parentela = round(parentela, 3), viscosidad = round(viscosidad, 3))
+```
+
+```{webr}
+#| exercise: hamilton
+#| check: true
+e <- .envir_result
+f_par <- get0("parentesco", envir = e)
+f_eff <- get0("parentesco_efectivo", envir = e)
+par_m <- get0("parentela", envir = e)
+vis_m <- get0("viscosidad", envir = e)
+b_val <- get0("beneficio", envir = e)
+c_val <- get0("coste", envir = e)
+coma  <- function(x, d = 3) format(round(x, d), nsmall = d, decimal.mark = ",")
+
+if (!is.function(f_par) || !is.function(f_eff)) {
+  list(correct = FALSE, message = "No encuentro parentesco() o parentesco_efectivo() en tu código.")
+} else {
+  ga  <- c(0, 0, 1, 1)
+  gp  <- c(0, 0.2, 0.4, 0.6)
+  g0a <- c(0, 0, 1, 1)
+  g0b <- c(0, 1, 0, 1)
+
+  r_test <- tryCatch(f_par(ga, gp), error = function(err) NULL)
+  r_des  <- tryCatch(f_par(g0a, g0b), error = function(err) NULL)
+
+  e1 <- tryCatch(f_eff(0.50, 0.25), error = function(err) NULL)
+  e2 <- tryCatch(f_eff(0.50, 0.50), error = function(err) NULL)
+  e3 <- tryCatch(f_eff(0.00, 0.25), error = function(err) NULL)
+
+  if (!is.numeric(r_test) || length(r_test) != 1L || !is.finite(r_test) ||
+      !is.numeric(r_des)  || length(r_des)  != 1L || !is.finite(r_des)) {
+    list(correct = FALSE, message = "parentesco() debe devolver un único número finito sin NA.")
+  } else if (isTRUE(all.equal(unname(r_des), 0.50, tolerance = 1e-6))) {
+    list(correct = FALSE, message = "Dos desconocidos ya coinciden en la mitad de sus alelos (0,50), pero su parentesco por encima de la media es 0. Usa la covarianza dividida por la varianza del actor.")
+  } else if (isTRUE(all.equal(unname(r_des), 0.25, tolerance = 1e-6))) {
+    list(correct = FALSE, message = "Falta centrar los valores genéticos respecto a la media: usa cov(g_actor, g_pareja) / var(g_actor), no el producto sin centrar.")
+  } else if (isTRUE(all.equal(unname(r_test), cor(ga, gp), tolerance = 1e-6))) {
+    list(correct = FALSE, message = "cor() infla el parentesco cuando la pareja tiene menor varianza que el actor (como la media de vecinos de un parche). Calcula la pendiente de regresión: cov(g_actor, g_pareja) / var(g_actor).")
+  } else if (isTRUE(all.equal(unname(r_test), cov(ga, gp), tolerance = 1e-6))) {
+    list(correct = FALSE, message = "Falta dividir la covarianza por var(g_actor) en parentesco().")
+  } else if (isTRUE(all.equal(unname(r_test), cov(ga, gp) / var(gp), tolerance = 1e-6))) {
+    list(correct = FALSE, message = "Has dividido por la varianza de la pareja en vez de la del actor: usa cov(g_actor, g_pareja) / var(g_actor).")
+  } else if (!isTRUE(all.equal(unname(r_test), 0.40, tolerance = 1e-6)) ||
+             !isTRUE(all.equal(unname(r_des),  0.00, tolerance = 1e-6))) {
+    list(correct = FALSE, message = "Revisa parentesco(): con g_actor = c(0, 0, 1, 1) y g_pareja = c(0, 0,2, 0,4, 0,6) debe dar 0,400, y con g_pareja = c(0, 1, 0, 1) debe dar 0,000.")
+  } else if (!is.numeric(e1) || length(e1) != 1L || !is.finite(e1) ||
+             !is.numeric(e2) || length(e2) != 1L || !is.finite(e2) ||
+             !is.numeric(e3) || length(e3) != 1L || !is.finite(e3)) {
+    list(correct = FALSE, message = "parentesco_efectivo() debe devolver un único número finito sin NA.")
+  } else if (isTRUE(all.equal(unname(e1), 0.50, tolerance = 1e-6))) {
+    list(correct = FALSE, message = "parentesco_efectivo() ignora r_comp: la competencia local reduce la ventaja de ayudar.")
+  } else if (isTRUE(all.equal(unname(e1), 0.25, tolerance = 1e-6))) {
+    list(correct = FALSE, message = "Falta el denominador (1 - r_comp) en parentesco_efectivo(): pagar el coste c también alivia la competencia sobre tus parientes.")
+  } else if (isTRUE(all.equal(unname(e1), 0.20, tolerance = 1e-6))) {
+    list(correct = FALSE, message = "El denominador de parentesco_efectivo() es (1 - r_comp), no (1 + r_comp).")
+  } else if (isTRUE(all.equal(unname(e1), -1 / 3, tolerance = 1e-6))) {
+    list(correct = FALSE, message = "El numerador de parentesco_efectivo() está invertido: es (r - r_comp) / (1 - r_comp).")
+  } else if (isTRUE(all.equal(unname(e1), 1, tolerance = 1e-6))) {
+    list(correct = FALSE, message = "El denominador de parentesco_efectivo() es (1 - r_comp), no r_comp.")
+  } else if (isTRUE(all.equal(unname(e3), 0, tolerance = 1e-6))) {
+    list(correct = FALSE, message = "No recortes parentesco_efectivo() a cero cuando sale negativo: un valor negativo delata cuándo se selecciona la malevolencia (r < r_comp).")
+  } else if (!isTRUE(all.equal(unname(e1), 1 / 3, tolerance = 1e-6)) ||
+             !isTRUE(all.equal(unname(e2), 0,     tolerance = 1e-6)) ||
+             !isTRUE(all.equal(unname(e3), -1 / 3, tolerance = 1e-6))) {
+    list(correct = FALSE, message = "Despeja r_eff de -c + r*b - r_comp*(b - c) > 0: al agrupar b y c queda (r - r_comp) / (1 - r_comp).")
+  } else if (!is.matrix(par_m) || nrow(par_m) != 4L || !is.matrix(vis_m) || nrow(vis_m) != 5L ||
+             !all(c("r_emp", "r_eff", "p_fin") %in% colnames(par_m)) ||
+             !all(c("r_emp", "r_comp", "r_eff", "p_fin") %in% colnames(vis_m))) {
+    list(correct = FALSE, message = "La simulación debe producir las matrices parentela y viscosidad completas.")
+  } else {
+    bc_txt <- format(round(b_val / c_val, 1), decimal.mark = ",")
+    list(
+      correct = TRUE,
+      message = paste0(
+        "¡Correcto! Con b/c = ", bc_txt, ", en parentela el altruismo acaba en ",
+        coma(par_m[1, "p_fin"]), " entre hermanos (r = ", coma(par_m[1, "r_emp"]), "), ",
+        coma(par_m[2, "p_fin"]), " entre medio hermanos (r = ", coma(par_m[2, "r_emp"]), ") y ",
+        coma(par_m[3, "p_fin"]), " entre primos (r = ", coma(par_m[3, "r_emp"]), "). ",
+        "En parches viscosos (r ≈ ", coma(vis_m[1, "r_emp"]), "), con competencia global llega a ",
+        coma(vis_m[1, "p_fin"]), ", pero con competencia local (r_eff = ", coma(vis_m[3, "r_eff"]),
+        ") se hunde en ", coma(vis_m[3, "p_fin"]), "."
+      )
+    )
+  }
+}
+```
+
+::: {.hint exercise="hamilton"}
+El parentesco de regresión es `cov(g_actor, g_pareja) / var(g_actor)` (no `cor()`). En `parentesco_efectivo()`, reordena $-c + r\,b - r_{\text{comp}}\,(b - c) > 0$ agrupando los términos con $b$ y con $c$: $(r - r_{\text{comp}})\,b > (1 - r_{\text{comp}})\,c$, y divide por $(1 - r_{\text{comp}})$.
+:::
+
+::: {.solution exercise="hamilton"}
+`cov(g_actor, g_pareja) / var(g_actor)` en `parentesco()`, y `(r - r_comp) / (1 - r_comp)` en `parentesco_efectivo()`.
+:::
+:::
+
+::::
