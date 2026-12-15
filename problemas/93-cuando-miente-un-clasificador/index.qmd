@@ -30,6 +30,8 @@ Con esa muestra validada comparamos dos correcciones frente al estimador ingenuo
    $$\hat{\pi}_g(\lambda_g) = \bar{Y}_{V_g} + \lambda_g\left(\bar{\hat{Y}}_{U_g} - \bar{\hat{Y}}_{V_g}\right).$$
    Con $\lambda_g = 1$ sale la corrección de sesgo simple ($\text{DSL}$). Con el peso óptimo $\hat{\lambda}_g = \widehat{\operatorname{Cov}}(Y_{V_g}, \hat{Y}_{V_g}) / \widehat{\operatorname{Var}}(\hat{Y}_{V_g})$ ($\text{PPI++}$), el estimador sigue siendo insesgado para cualquier error diferencial del clasificador y nunca empeora la varianza respecto a usar solo la codificación humana, cuya varianza cae en proporción $1 - (1 - \rho)\,R_g^2$.
 
+   Aquí los `400` textos validados son el 5% solo porque el archivo tiene `8.000`. Cuando $N \to \infty$ ($\rho \to 0$), la varianza tiende a $\operatorname{Var}(Y_g)\,(1 - R_g^2)/n$: basta con un $n$ absoluto fijo (unos cientos de textos por grupo), nunca un porcentaje fijo del corpus.
+
 El código evalúa cinco escenarios en un archivo concreto y los repite `B = 200` veces en Monte Carlo para medir la cobertura real del intervalo al 95% y el error cuadrático medio (`RMSE`):
 
 * `1. Tasa baja`: $\pi_0 = \pi_1 = 0{,}10$ ($\Delta = 0$), error igual ($s = 0{,}85$, $f = 0{,}12$).
