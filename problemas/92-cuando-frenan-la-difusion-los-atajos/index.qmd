@@ -1,0 +1,520 @@
+---
+title: "¿Cuándo frenan la difusión los atajos?"
+numero: 92
+nivel: 3
+dificultad: "Avanzado"
+duracion: "40 min"
+lectura: "[Centola y Macy (2007)](https://nuevasomosaguas.github.io/biblioteca.html#centola2007complex); [Centola (2018)](https://nuevasomosaguas.github.io/biblioteca.html#centola2018how); [Granovetter (1973)](https://nuevasomosaguas.github.io/biblioteca.html#granovetter1973strength); Centola (2010)"
+categories: [modelos de agentes, equilibrios y dinámica]
+description: "Un rumor vuela por los lazos largos de una red aleatoria y baja de 38 a 4 pasos. Si adoptar exige dos o tres vecinos activos, esos mismos atajos apagan la cascada; solo los puentes anchos aceleran el contagio complejo."
+page-layout: full
+# Los bloques {webr} se ejecutan en el navegador: al renderizar no hace falta ni R ni Python.
+engine: markdown
+---
+
+:::: {.laboratorio}
+
+::: {.enunciado}
+Granovetter (1973) y el modelo de mundo pequeño de Watts y Strogatz (1998) establecieron la intuición de la fuerza de los lazos débiles: pocos atajos entre grupos alejados acortan las distancias y disparan la difusión de ofertas de empleo, rumores o virus. Sin embargo, cuando Doug McAdam (1986) examinó quién acabó viajando a Misisipi en el *Freedom Summer* de 1964, un activismo de alto riesgo, encontró lo contrario: daban el paso quienes tenían varios lazos estrechos con otros participantes ya comprometidos, mientras que los conocidos lejanos apenas convencían a nadie.
+
+Damon Centola y Michael Macy (2007) explicaron esa inversión distinguiendo dos procesos. En un **contagio simple** basta un único contacto para transmitir el rasgo ($T = 1$, como un virus o un dato). En un **contagio complejo** adoptar cuesta dinero, reputación o riesgo y exige **refuerzo social** de varios vecinos activos a la vez ($T \ge 2$): por complementariedad estratégica, credibilidad, legitimidad o apoyo emocional. Los lazos largos aleatorios suelen ser **puentes estrechos** (una sola arista entre barrios alejados): llevan un contagio simple al otro extremo de la red, pero chocan contra el silencio cuando el receptor necesita dos o tres confirmaciones. Para cruzar hace falta un **puente ancho**, varios lazos en paralelo entre dos vecindarios.
+
+Partimos de un anillo regular de `N = 300` personas, cada una unida a sus `k = 8` vecinos más cercanos (cuatro a cada lado, `1.200` lazos en total y agrupamiento inicial `C = 0,643`), representado por la matriz de adyacencia simétrica `A` (con `1` si dos personas están conectadas y `0` si no). Activamos una semilla local de tres personas contiguas (`semilla <- 1:3`) y simulamos tres umbrales absolutos de adopción: $T = 1$ (simple, 1 de 8 vecinos), $T = 2$ (complejo mínimo, 2 de 8, el 25%) y $T = 3$ (complejo exigente, 3 de 8, el 37,5%).
+
+Para aislar la topología del número de amigos, `recablear(A, p)` intercambia pares de lazos `(u, v)` y `(x, y)` por `(u, y)` y `(v, x)`. Así todas las personas conservan exactamente `k = 8` vecinos en toda la simulación, como en el experimento de Centola (2010). Al ser el grado constante, el umbral absoluto $T$ equivale al umbral fraccional $T/k$. El código barre nueve valores de $p$ de `0` a `1` (20 redes por cada $p > 0$) y compara cuatro arquitecturas con los mismos `N = 300` nodos y grado exacto `k = 8`:
+
+1. `1. Anillo (p = 0)`: cero lazos largos.
+2. `2. Puentes estrechos (2%)`: 24 lazos largos sueltos al azar (`p = 0,02`).
+3. `3. Puentes anchos (2%)`: los mismos 24 lazos largos agrupados en tres puentes simétricos de ancho 2 que cruzan el anillo (`25↔175`, `75↔225`, `125↔275`).
+4. `4. Red aleatoria (p = 1)`: todos los lazos recableados conservando `k = 8`.
+
+**Tu tarea.**
+
+1. Completa `paso_contagio(A, activos, umbral)`: cuenta los vecinos activos de cada persona con `A %*% activos` y devuelve el vector lógico actualizado de quienes ya estaban activos o alcanzan al menos `umbral` vecinos activos.
+2. Completa `recablear(A, p)`: tras desconectar `(u, v)` y `(x, y)`, crea los dos lazos nuevos `(u, y)` y `(v, x)` en ambos sentidos de la matriz simétrica `A`.
+3. Ejecuta el bloque y lee las dos tablas (`barrido` y `arquitecturas`) y los dos gráficos. Compara cómo responden $T = 1$, $T = 2$ y $T = 3$ al subir $p$, y qué ocurre al repartir 24 lazos largos como puentes estrechos frente a puentes anchos.
+4. Cambia `semilla <- 1:3` por `semilla <- c(1, 101, 201)` (las mismas tres personas iniciales, pero dispersas por el anillo en vez de juntas) y vuelve a ejecutar. ¿Qué pasa con $T = 1$, $T = 2$ y $T = 3$ en el anillo? Después devuélvelo a `1:3`.
+
+::: {.callout-note collapse="true"}
+## Qué está pasando
+
+En el anillo intacto (`p = 0`, `C = 0,643`), los tres umbrales alcanzan el **100%**: $T = 1$ tarda **38,0** pasos, $T = 2$ tarda **50,0** y $T = 3$ tarda **74,0**.
+
+Al añadir lazos largos aleatorios (`barrido`), cada umbral responde al revés que el anterior:
+
+* Con $T = 1$ (contagio simple), el alcance sigue en el **100%** para todo $p$ y el tiempo se desploma: con apenas un 2% de lazos recableados (`p = 0,02`) cae de **38,0** a **13,5** pasos; en `p = 0,10` baja a **6,3**; en la red aleatoria (`p = 1,00`, `C = 0,021`) termina en **3,9** pasos, casi diez veces más rápido.
+* Con $T = 3$ (contagio complejo exigente), el patrón se invierte. Los lazos largos sueltos apenas aceleran mientras la red aguanta (**73,5** pasos en `p = 0,02` y **73,3** en `p = 0,05`), y en cuanto el agrupamiento baja en `p = 0,10` (`C = 0,470`) el alcance cae al **69,0%**, se hunde al **7,5%** en `p = 0,20` y muere en el **1,0%** (solo las tres semillas) en `p = 1,00`.
+* Con $T = 2$ (contagio complejo mínimo) aparece la dinámica no monótona que documentan Centola y Macy (2007). Entre `p = 0,05` y `p = 0,35` el alcance sigue en el **100%** y el tiempo baja hasta **11,65** pasos en `p = 0,35`: en una red finita de 300 nodos con grado 8, el frente de adoptantes envía bastantes lazos largos y de vez en cuando dos caen sobre el mismo nodo lejano (formando un puente ancho por azar) mientras el agrupamiento local (`C = 0,186` a `0,552`) aún sostiene el avance. En cuanto $p$ destruye ese agrupamiento, el alcance cae al **70,9%** en `p = 0,50`, al **21,1%** en `p = 0,75` y se apaga en el **1,2%** en `p = 1,00`.
+
+La tabla `arquitecturas` separa el papel de la forma del puente con el mismo presupuesto de 24 lazos largos (el 2% de la red). Para $T = 1$, dispersarlos como **puentes estrechos** gana a agruparlos en **puentes anchos** (**13,5** pasos frente a **19,0**), porque cada atajo aislado abre un foco nuevo y agrupar lazos desperdicia viajes al mismo barrio. Para $T = 2$ ocurre lo contrario: 24 puentes estrechos dejan la difusión casi igual que el anillo (**47,55** pasos frente a **50,0**), mientras los mismos 24 lazos agrupados en tres puentes anchos de ancho 2 la recortan casi a la mitad (**26,0** pasos, manteniendo `C = 0,626` y alcance del **100%**). Cada puente entrega dos contactos simultáneos en el extremo opuesto y enciende allí un frente propio. Para $T = 3$, un puente de ancho 2 sigue resultando demasiado estrecho (`2 < 3`) y retirar lazos locales para tenderlo rompe el corredor en el anillo: el alcance se atasca en el **17,3%** en el paso **13,0**. El ancho del puente debe igualar al menos el umbral del contagio.
+
+El paso 4 confirma por qué importa dónde nace la cascada. Con la semilla dispersa `c(1, 101, 201)` en el anillo (`p = 0`), el contagio simple ($T = 1$) casi triplica su velocidad (baja de **38,0** a **13,0** pasos, y a **9,3** con puentes estrechos), pero $T = 2$ y $T = 3$ se apagan en el paso 0 (**1,0%** en el anillo, en puentes estrechos y en puentes anchos). Al subir $p$ a `0,20` y `0,35`, `alc_2` repunta brevemente hasta el **20,8%** y el **25,8%** en las corridas donde el azar une dos semillas dispersas a un mismo tercero, antes de volver a extinguirse en `p = 1,00` (**1,3%**). Es la lección práctica de Centola (2018): las campañas de información ganan dispersando semillas; los cambios de conducta necesitan concentrarlas en un vecindario.
+
+En un experimento aleatorizado con **1.528** participantes repartidos en seis parejas de comunidades sanitarias en línea con el mismo tamaño y grado fijo ($Z = 6$ o $Z = 8$), Centola (2010) comparó redes agrupadas frente a redes aleatorias: el registro en el foro de salud llegó al **54%** en las redes agrupadas frente al **38%** en las aleatorias, y avanzó más de cuatro veces más rápido en las agrupadas.
+
+Quedan dos matices. Primero, cuando el grado varía entre personas, los umbrales fraccionales generan la ventana de cascadas de Watts (2002): tener demasiados vecinos diluye cada señal y bloquea el contagio incluso con lazos largos. Segundo, en la adopción de Facebook analizada por Ugander et al. (2012), pesó más la **diversidad estructural** (recibir invitaciones desde círculos distintos desconectados entre sí) que el número de amigos dentro de una misma pandilla: el refuerzo importa, pero confirmar una conducta desde dos mundos independientes convence más que oírla dos veces dentro del mismo grupo cerrado. El mecanismo completa [*Un mundo pequeño con pocos atajos*](../38-mundo-pequeno/) y [*Los umbrales de Granovetter*](../02-granovetter/).
+
+Centola, D. (2010). The spread of behavior in an online social network experiment. *Science*, 329(5996), 1194–1197.
+
+Centola, D. (2018). *How Behavior Spreads: The Science of Complex Contagions*. Princeton, NJ: Princeton University Press.
+
+Centola, D. y Macy, M. (2007). Complex contagions and the weakness of long ties. *American Journal of Sociology*, 113(3), 702–734.
+
+Granovetter, M. S. (1973). The strength of weak ties. *American Journal of Sociology*, 78(6), 1360–1380.
+
+Granovetter, M. (1978). Threshold models of collective behavior. *American Journal of Sociology*, 83(6), 1420–1443.
+
+McAdam, D. (1986). Recruitment to high-risk activism: The case of Freedom Summer. *American Journal of Sociology*, 92(1), 64–90.
+
+Ugander, J., Backstrom, L., Marlow, C. y Kleinberg, J. (2012). Structural diversity in social contagion. *Proceedings of the National Academy of Sciences*, 109(16), 5962–5966.
+
+Watts, D. J. (2002). A simple model of global cascades on random networks. *Proceedings of the National Academy of Sciences*, 99(9), 5766–5771.
+
+Watts, D. J. y Strogatz, S. H. (1998). Collective dynamics of 'small-world' networks. *Nature*, 393(6684), 440–442.
+:::
+:::
+
+::: {.ejercicio}
+```{webr}
+#| exercise: contagio
+#| caption: "Tu código"
+set.seed(2007)
+
+anillo <- function(N, k) {
+  A <- matrix(0, N, N)
+  for (j in 1:(k / 2)) A[cbind(1:N, (1:N + j - 1) %% N + 1)] <- 1
+  A + t(A)
+}
+
+agrupamiento <- function(A) {
+  mean(vapply(seq_len(nrow(A)), function(i) {
+    vec <- which(A[i, ] == 1)
+    g <- length(vec)
+    if (g < 2L) return(0)
+    sum(A[vec, vec]) / (g * (g - 1))
+  }, 0))
+}
+
+# 1. Cuenta los vecinos activos de cada persona con A %*% activos y devuelve el nuevo
+#    vector lógico de activos (sin desactivar a quien ya adoptó)
+paso_contagio <- function(A, activos, umbral) {
+  ______
+}
+
+difundir <- function(A, semilla, umbral) {
+  N <- nrow(A)
+  activos <- rep(FALSE, N)
+  activos[semilla] <- TRUE
+  pasos <- 0L
+  for (t in seq_len(N)) {
+    nuevos <- paso_contagio(A, activos, umbral)
+    if (all(nuevos == activos)) break
+    activos <- nuevos
+    pasos <- pasos + 1L
+  }
+  c(alcance = mean(activos), pasos = pasos)
+}
+
+# 2. Recablea una proporción p de los lazos conservando exactamente el grado de cada persona:
+#    tras desconectar (u, v) y (x, y), conecta (u, y) y (v, x) en ambos sentidos de A
+recablear <- function(A, p) {
+  if (p <= 0) return(A)
+  E <- which(A == 1 & upper.tri(A), arr.ind = TRUE)
+  m <- nrow(E)
+  n_rec <- 2L * round(p * m / 2)
+  if (n_rec < 2L) return(A)
+  sel <- sample.int(m, n_rec)
+  libre <- rep(TRUE, n_rec)
+  for (idx in seq_len(n_rec)) {
+    if (!libre[idx]) next
+    i <- sel[idx]
+    u <- E[i, 1]; v <- E[i, 2]
+    candidatos <- which(libre)
+    candidatos <- candidatos[candidatos != idx]
+    if (length(candidatos) == 0L) break
+    for (intento in seq_len(min(15L, length(candidatos)))) {
+      idx2 <- candidatos[sample.int(length(candidatos), 1L)]
+      j <- sel[idx2]
+      x <- E[j, 1]; y <- E[j, 2]
+      if (runif(1) < 0.5) { tmp <- x; x <- y; y <- tmp }
+      if (u == x || u == y || v == x || v == y) next
+      if (A[u, y] == 0 && A[v, x] == 0) {
+        A[u, v] <- A[v, u] <- 0
+        A[x, y] <- A[y, x] <- 0
+        ______
+        E[i, ] <- c(u, y)
+        E[j, ] <- c(v, x)
+        libre[idx] <- libre[idx2] <- FALSE
+        break
+      }
+    }
+  }
+  A
+}
+
+# Puente simétrico de ancho 2 entre los vecindarios a y b (4 intercambios = 8 lazos largos)
+agregar_puente_ancho <- function(A, a, b) {
+  N <- nrow(A)
+  w <- function(x) (x - 1L) %% N + 1L
+  pares <- rbind(
+    c(w(a),     w(a + 3), w(b + 3), w(b)),
+    c(w(a),     w(a + 4), w(b + 5), w(b + 1)),
+    c(w(a + 1), w(a + 4), w(b + 4), w(b)),
+    c(w(a + 1), w(a + 5), w(b + 4), w(b + 1))
+  )
+  for (r in seq_len(nrow(pares))) {
+    u <- pares[r, 1]; v <- pares[r, 2]; x <- pares[r, 3]; y <- pares[r, 4]
+    A[u, v] <- A[v, u] <- 0
+    A[x, y] <- A[y, x] <- 0
+    A[u, y] <- A[y, u] <- 1
+    A[v, x] <- A[x, v] <- 1
+  }
+  A
+}
+
+N <- 300
+k <- 8
+semilla <- 1:3
+A0 <- anillo(N, k)
+
+evaluar <- function(A) {
+  d1 <- difundir(A, semilla, 1)
+  d2 <- difundir(A, semilla, 2)
+  d3 <- difundir(A, semilla, 3)
+  c(C = agrupamiento(A),
+    alc_1 = d1[["alcance"]], pas_1 = d1[["pasos"]],
+    alc_2 = d2[["alcance"]], pas_2 = d2[["pasos"]],
+    alc_3 = d3[["alcance"]], pas_3 = d3[["pasos"]])
+}
+
+ps <- c(0, 0.02, 0.05, 0.10, 0.20, 0.35, 0.50, 0.75, 1.00)
+reps <- 20L
+barrido <- t(sapply(ps, function(p) {
+  if (p == 0) return(evaluar(A0))
+  rowMeans(replicate(reps, evaluar(recablear(A0, p))))
+}))
+rownames(barrido) <- sprintf("p = %.2f", ps)
+
+Aw <- A0
+Aw <- agregar_puente_ancho(Aw, 25, 175)
+Aw <- agregar_puente_ancho(Aw, 75, 225)
+Aw <- agregar_puente_ancho(Aw, 125, 275)
+
+arquitecturas <- rbind(
+  "1. Anillo (p = 0)"          = barrido["p = 0.00", ],
+  "2. Puentes estrechos (2%)"  = barrido["p = 0.02", ],
+  "3. Puentes anchos (2%)"     = evaluar(Aw),
+  "4. Red aleatoria (p = 1)"   = barrido["p = 1.00", ]
+)
+
+par(mfrow = c(1, 2), mar = c(4.5, 4, 3, 1))
+
+plot(ps, barrido[, "alc_1"], type = "b", pch = 19, lwd = 2, col = "#2c3e50",
+     ylim = c(0, 1.05), xlab = "Proporción de lazos recableados (p)",
+     ylab = "Alcance final / agrupamiento", main = "Los lazos largos apagan el contagio complejo")
+lines(ps, barrido[, "alc_2"], type = "b", pch = 15, lwd = 2, col = "#c0392b")
+lines(ps, barrido[, "alc_3"], type = "b", pch = 17, lwd = 2, col = "#e67e22")
+lines(ps, barrido[, "C"], lty = 2, lwd = 1.5, col = "grey55")
+legend("topright", inset = c(0, 0.12),
+       c("T = 1 (simple)", "T = 2 (complejo)", "T = 3 (exigente)", "Agrupamiento C(p)"),
+       col = c("#2c3e50", "#c0392b", "#e67e22", "grey55"),
+       pch = c(19, 15, 17, NA), lty = c(1, 1, 1, 2), lwd = c(2, 2, 2, 1.5),
+       bty = "n", cex = 0.78)
+
+mat_pasos <- rbind(
+  "T = 1" = ifelse(arquitecturas[, "alc_1"] >= 0.9, arquitecturas[, "pas_1"], NA),
+  "T = 2" = ifelse(arquitecturas[, "alc_2"] >= 0.9, arquitecturas[, "pas_2"], NA)
+)
+tope <- max(c(mat_pasos, 10), na.rm = TRUE) * 1.22
+bp <- barplot(mat_pasos, beside = TRUE, col = c("#2c3e50", "#c0392b"), border = NA,
+              ylim = c(0, tope),
+              names.arg = c("Anillo\n(p = 0)", "Estrechos\n(2%)", "Anchos\n(2%)", "Aleatoria\n(p = 1)"),
+              ylab = "Pasos hasta completar", main = "Mismos 24 lazos largos: estrechos frente a anchos",
+              cex.names = 0.78)
+for (j in seq_len(ncol(mat_pasos))) {
+  if (is.na(mat_pasos[2, j])) {
+    etq <- paste0(format(round(100 * arquitecturas[j, "alc_2"], 1), nsmall = 1, decimal.mark = ","), "%\n(se apaga)")
+    text(bp[2, j], tope * 0.14, etq, col = "#c0392b", cex = 0.72, font = 2)
+  }
+}
+legend("topright", c("T = 1 (simple)", "T = 2 (complejo)"),
+       fill = c("#2c3e50", "#c0392b"), border = NA, bty = "n", cex = 0.78)
+
+list(barrido = round(barrido, 3), arquitecturas = round(arquitecturas, 3))
+```
+
+```{webr}
+#| exercise: contagio
+#| solution: true
+set.seed(2007)
+
+anillo <- function(N, k) {
+  A <- matrix(0, N, N)
+  for (j in 1:(k / 2)) A[cbind(1:N, (1:N + j - 1) %% N + 1)] <- 1
+  A + t(A)
+}
+
+agrupamiento <- function(A) {
+  mean(vapply(seq_len(nrow(A)), function(i) {
+    vec <- which(A[i, ] == 1)
+    g <- length(vec)
+    if (g < 2L) return(0)
+    sum(A[vec, vec]) / (g * (g - 1))
+  }, 0))
+}
+
+paso_contagio <- function(A, activos, umbral) {
+  activos | (as.vector(A %*% activos) >= umbral)
+}
+
+difundir <- function(A, semilla, umbral) {
+  N <- nrow(A)
+  activos <- rep(FALSE, N)
+  activos[semilla] <- TRUE
+  pasos <- 0L
+  for (t in seq_len(N)) {
+    nuevos <- paso_contagio(A, activos, umbral)
+    if (all(nuevos == activos)) break
+    activos <- nuevos
+    pasos <- pasos + 1L
+  }
+  c(alcance = mean(activos), pasos = pasos)
+}
+
+recablear <- function(A, p) {
+  if (p <= 0) return(A)
+  E <- which(A == 1 & upper.tri(A), arr.ind = TRUE)
+  m <- nrow(E)
+  n_rec <- 2L * round(p * m / 2)
+  if (n_rec < 2L) return(A)
+  sel <- sample.int(m, n_rec)
+  libre <- rep(TRUE, n_rec)
+  for (idx in seq_len(n_rec)) {
+    if (!libre[idx]) next
+    i <- sel[idx]
+    u <- E[i, 1]; v <- E[i, 2]
+    candidatos <- which(libre)
+    candidatos <- candidatos[candidatos != idx]
+    if (length(candidatos) == 0L) break
+    for (intento in seq_len(min(15L, length(candidatos)))) {
+      idx2 <- candidatos[sample.int(length(candidatos), 1L)]
+      j <- sel[idx2]
+      x <- E[j, 1]; y <- E[j, 2]
+      if (runif(1) < 0.5) { tmp <- x; x <- y; y <- tmp }
+      if (u == x || u == y || v == x || v == y) next
+      if (A[u, y] == 0 && A[v, x] == 0) {
+        A[u, v] <- A[v, u] <- 0
+        A[x, y] <- A[y, x] <- 0
+        A[u, y] <- A[y, u] <- 1; A[v, x] <- A[x, v] <- 1
+        E[i, ] <- c(u, y)
+        E[j, ] <- c(v, x)
+        libre[idx] <- libre[idx2] <- FALSE
+        break
+      }
+    }
+  }
+  A
+}
+
+agregar_puente_ancho <- function(A, a, b) {
+  N <- nrow(A)
+  w <- function(x) (x - 1L) %% N + 1L
+  pares <- rbind(
+    c(w(a),     w(a + 3), w(b + 3), w(b)),
+    c(w(a),     w(a + 4), w(b + 5), w(b + 1)),
+    c(w(a + 1), w(a + 4), w(b + 4), w(b)),
+    c(w(a + 1), w(a + 5), w(b + 4), w(b + 1))
+  )
+  for (r in seq_len(nrow(pares))) {
+    u <- pares[r, 1]; v <- pares[r, 2]; x <- pares[r, 3]; y <- pares[r, 4]
+    A[u, v] <- A[v, u] <- 0
+    A[x, y] <- A[y, x] <- 0
+    A[u, y] <- A[y, u] <- 1
+    A[v, x] <- A[x, v] <- 1
+  }
+  A
+}
+
+N <- 300
+k <- 8
+semilla <- 1:3
+A0 <- anillo(N, k)
+
+evaluar <- function(A) {
+  d1 <- difundir(A, semilla, 1)
+  d2 <- difundir(A, semilla, 2)
+  d3 <- difundir(A, semilla, 3)
+  c(C = agrupamiento(A),
+    alc_1 = d1[["alcance"]], pas_1 = d1[["pasos"]],
+    alc_2 = d2[["alcance"]], pas_2 = d2[["pasos"]],
+    alc_3 = d3[["alcance"]], pas_3 = d3[["pasos"]])
+}
+
+ps <- c(0, 0.02, 0.05, 0.10, 0.20, 0.35, 0.50, 0.75, 1.00)
+reps <- 20L
+barrido <- t(sapply(ps, function(p) {
+  if (p == 0) return(evaluar(A0))
+  rowMeans(replicate(reps, evaluar(recablear(A0, p))))
+}))
+rownames(barrido) <- sprintf("p = %.2f", ps)
+
+Aw <- A0
+Aw <- agregar_puente_ancho(Aw, 25, 175)
+Aw <- agregar_puente_ancho(Aw, 75, 225)
+Aw <- agregar_puente_ancho(Aw, 125, 275)
+
+arquitecturas <- rbind(
+  "1. Anillo (p = 0)"          = barrido["p = 0.00", ],
+  "2. Puentes estrechos (2%)"  = barrido["p = 0.02", ],
+  "3. Puentes anchos (2%)"     = evaluar(Aw),
+  "4. Red aleatoria (p = 1)"   = barrido["p = 1.00", ]
+)
+
+par(mfrow = c(1, 2), mar = c(4.5, 4, 3, 1))
+
+plot(ps, barrido[, "alc_1"], type = "b", pch = 19, lwd = 2, col = "#2c3e50",
+     ylim = c(0, 1.05), xlab = "Proporción de lazos recableados (p)",
+     ylab = "Alcance final / agrupamiento", main = "Los lazos largos apagan el contagio complejo")
+lines(ps, barrido[, "alc_2"], type = "b", pch = 15, lwd = 2, col = "#c0392b")
+lines(ps, barrido[, "alc_3"], type = "b", pch = 17, lwd = 2, col = "#e67e22")
+lines(ps, barrido[, "C"], lty = 2, lwd = 1.5, col = "grey55")
+legend("topright", inset = c(0, 0.12),
+       c("T = 1 (simple)", "T = 2 (complejo)", "T = 3 (exigente)", "Agrupamiento C(p)"),
+       col = c("#2c3e50", "#c0392b", "#e67e22", "grey55"),
+       pch = c(19, 15, 17, NA), lty = c(1, 1, 1, 2), lwd = c(2, 2, 2, 1.5),
+       bty = "n", cex = 0.78)
+
+mat_pasos <- rbind(
+  "T = 1" = ifelse(arquitecturas[, "alc_1"] >= 0.9, arquitecturas[, "pas_1"], NA),
+  "T = 2" = ifelse(arquitecturas[, "alc_2"] >= 0.9, arquitecturas[, "pas_2"], NA)
+)
+tope <- max(c(mat_pasos, 10), na.rm = TRUE) * 1.22
+bp <- barplot(mat_pasos, beside = TRUE, col = c("#2c3e50", "#c0392b"), border = NA,
+              ylim = c(0, tope),
+              names.arg = c("Anillo\n(p = 0)", "Estrechos\n(2%)", "Anchos\n(2%)", "Aleatoria\n(p = 1)"),
+              ylab = "Pasos hasta completar", main = "Mismos 24 lazos largos: estrechos frente a anchos",
+              cex.names = 0.78)
+for (j in seq_len(ncol(mat_pasos))) {
+  if (is.na(mat_pasos[2, j])) {
+    etq <- paste0(format(round(100 * arquitecturas[j, "alc_2"], 1), nsmall = 1, decimal.mark = ","), "%\n(se apaga)")
+    text(bp[2, j], tope * 0.14, etq, col = "#c0392b", cex = 0.72, font = 2)
+  }
+}
+legend("topright", c("T = 1 (simple)", "T = 2 (complejo)"),
+       fill = c("#2c3e50", "#c0392b"), border = NA, bty = "n", cex = 0.78)
+
+list(barrido = round(barrido, 3), arquitecturas = round(arquitecturas, 3))
+```
+
+```{webr}
+#| exercise: contagio
+#| check: true
+e <- .envir_result
+f_paso <- get0("paso_contagio", envir = e)
+f_rec  <- get0("recablear", envir = e)
+bar    <- get0("barrido", envir = e)
+arq    <- get0("arquitecturas", envir = e)
+coma   <- function(x, d = 1) format(round(x, d), nsmall = d, decimal.mark = ",")
+pct    <- function(x, d = 1) paste0(format(round(100 * x, d), nsmall = d, decimal.mark = ","), "%")
+
+g_linea <- matrix(c(0, 1, 0, 0,
+                    1, 0, 1, 0,
+                    0, 1, 0, 1,
+                    0, 0, 1, 0), 4)
+g_cometa <- matrix(c(0, 1, 1, 0,
+                     1, 0, 1, 0,
+                     1, 1, 0, 1,
+                     0, 0, 1, 0), 4)
+
+ok_log4 <- function(x) is.logical(x) && length(x) == 4L && !anyNA(x)
+
+if (!is.function(f_paso) || !is.function(f_rec)) {
+  list(correct = FALSE, message = "No encuentro paso_contagio() o recablear() en tu código.")
+} else {
+  p1    <- tryCatch(f_paso(g_linea,  c(TRUE, FALSE, FALSE, FALSE), 1), error = function(err) NULL)
+  p1_t2 <- tryCatch(f_paso(g_linea,  c(TRUE, FALSE, FALSE, FALSE), 2), error = function(err) NULL)
+  p2    <- tryCatch(f_paso(g_cometa, c(TRUE, TRUE,  FALSE, FALSE), 2), error = function(err) NULL)
+  p3    <- tryCatch(f_paso(g_cometa, c(TRUE, TRUE,  FALSE, FALSE), 3), error = function(err) NULL)
+
+  if (!ok_log4(p1) || !ok_log4(p1_t2) || !ok_log4(p2) || !ok_log4(p3)) {
+    list(correct = FALSE, message = "paso_contagio() debe devolver un vector lógico de longitud N sin valores NA.")
+  } else {
+    v1    <- as.vector(p1)
+    v1_t2 <- as.vector(p1_t2)
+    v2    <- as.vector(p2)
+    v3    <- as.vector(p3)
+
+    if (identical(v1, c(FALSE, TRUE, FALSE, FALSE))) {
+      list(correct = FALSE, message = "En paso_contagio(), quien ya adoptó se está desactivando. Combina el estado previo con el umbral usando `activos | ...`.")
+    } else if (identical(v1, c(FALSE, FALSE, FALSE, FALSE))) {
+      list(correct = FALSE, message = "Con `&`, quien aún no ha adoptado nunca puede sumarse. Usa `|` en `activos | (...)`.")
+    } else if (!identical(v1_t2, c(TRUE, FALSE, FALSE, FALSE))) {
+      list(correct = FALSE, message = "Con umbral = 2 y un solo vecino activo, nadie nuevo debería adoptar. Usa el parámetro `umbral`, no un 1 fijo.")
+    } else if (!identical(v1, c(TRUE, TRUE, FALSE, FALSE))) {
+      list(correct = FALSE, message = "Con umbral = 1 en la cadena 1-2-3-4 y el nodo 1 activo, debería adoptarse también el nodo 2.")
+    } else if (identical(v2, c(TRUE, TRUE, FALSE, FALSE))) {
+      list(correct = FALSE, message = "Un nodo adopta cuando alcanza el umbral (`>= umbral`), no cuando lo supera estrictamente (`>`).")
+    } else if (identical(v2, c(TRUE, TRUE, TRUE, TRUE))) {
+      list(correct = FALSE, message = "Has comparado el total de activos de toda la red en lugar de los vecinos directos de cada persona (`A %*% activos`).")
+    } else if (!identical(v2, c(TRUE, TRUE, TRUE, FALSE)) || !identical(v3, c(TRUE, TRUE, FALSE, FALSE))) {
+      list(correct = FALSE, message = "Revisa la condición de paso_contagio(): un nodo sigue activo si ya lo estaba o si `as.vector(A %*% activos) >= umbral`.")
+    } else {
+      a40 <- e$anillo(40, 8)
+      r0 <- tryCatch(f_rec(a40, 0), error = function(err) NULL)
+      set.seed(1973)
+      r8 <- tryCatch(f_rec(a40, 0.8), error = function(err) NULL)
+
+      if (!identical(r0, a40)) {
+        list(correct = FALSE, message = "Con p = 0, recablear() debe devolver la matriz intacta.")
+      } else if (!is.matrix(r8) || !is.numeric(r8) || !identical(dim(r8), c(40L, 40L)) || anyNA(r8)) {
+        list(correct = FALSE, message = "recablear() debe devolver una matriz numérica cuadrada sin valores NA.")
+      } else if (!isSymmetric(r8)) {
+        list(correct = FALSE, message = "La matriz recableada ha dejado de ser simétrica: actualiza ambos sentidos de cada lazo nuevo `(u, y)` y `(v, x)`.")
+      } else if (any(diag(r8) != 0) || !all(r8 %in% c(0, 1))) {
+        list(correct = FALSE, message = "La matriz de adyacencia solo puede contener ceros y unos, con diagonal nula.")
+      } else if (sum(r8) != sum(a40)) {
+        list(correct = FALSE, message = "Al recablear se han perdido o duplicado lazos: tras desconectar `(u, v)` y `(x, y)`, conecta tanto `(u, y)` como `(v, x)`.")
+      } else if (!all(rowSums(r8) == 8)) {
+        list(correct = FALSE, message = "El recableado debe conservar exactamente el grado de cada persona (k = 8). Conecta `(u, y)` y `(v, x)`, no pares repetidos sobre un mismo nodo.")
+      } else if (identical(r8, a40) || e$agrupamiento(r8) >= 0.25) {
+        list(correct = FALSE, message = "Con p = 0,8 el agrupamiento debería caer con claridad: revisa que estás conectando los lazos nuevos `(u, y)` y `(v, x)`.")
+      } else if (!is.matrix(bar) || nrow(bar) != 9L || !is.matrix(arq) || nrow(arq) != 4L ||
+                 !all(c("alc_1", "pas_1", "alc_2", "pas_2", "alc_3", "pas_3") %in% colnames(arq))) {
+        list(correct = FALSE, message = "La simulación debe generar las matrices barrido y arquitecturas completas.")
+      } else if (arq[2, "alc_2"] >= 0.9 && arq[3, "alc_2"] >= 0.9) {
+        list(
+          correct = TRUE,
+          message = paste0(
+            "¡Correcto! Con T = 1, los atajos bajan la difusión de ", coma(arq[1, "pas_1"]),
+            " pasos en el anillo a ", coma(arq[4, "pas_1"]), " en la red aleatoria. ",
+            "Con T = 2, la red aleatoria se apaga en el ", pct(arq[4, "alc_2"]),
+            ", y con 24 lazos largos los puentes anchos bajan de ",
+            coma(arq[2, "pas_2"]), " a ", coma(arq[3, "pas_2"]), " pasos."
+          )
+        )
+      } else {
+        list(
+          correct = TRUE,
+          message = paste0(
+            "¡Correcto! Con T = 1, la difusión completa tarda ", coma(arq[1, "pas_1"]),
+            " pasos en el anillo y ", coma(arq[4, "pas_1"]), " en la red aleatoria. ",
+            "Con T = 2 y esa semilla, el alcance queda en el ", pct(arq[1, "alc_2"]),
+            " en el anillo y el ", pct(arq[4, "alc_2"]), " en la red aleatoria."
+          )
+        )
+      }
+    }
+  }
+}
+```
+
+::: {.hint exercise="contagio"}
+`as.vector(A %*% activos)` cuenta los vecinos activos de cada nodo; combina con `activos | (...)` para no desactivar a quien ya adoptó y compara con `>= umbral`. En `recablear()`, una red no dirigida requiere poner `1` en las dos direcciones simétricas de los dos lazos nuevos: `A[u, y] <- A[y, u] <- 1; A[v, x] <- A[x, v] <- 1`.
+:::
+
+::: {.solution exercise="contagio"}
+`activos | (as.vector(A %*% activos) >= umbral)` en `paso_contagio()`, y `A[u, y] <- A[y, u] <- 1; A[v, x] <- A[x, v] <- 1` en `recablear()`.
+:::
+:::
+
+::::
