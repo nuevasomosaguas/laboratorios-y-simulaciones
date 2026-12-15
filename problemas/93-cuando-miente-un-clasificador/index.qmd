@@ -1,0 +1,465 @@
+---
+title: "¿Cuándo miente un clasificador con el 85% de acierto?"
+numero: 93
+nivel: 3
+dificultad: "Avanzado"
+duracion: "40 min"
+lectura: "[Grimmer, Roberts y Stewart (2022)](https://nuevasomosaguas.github.io/biblioteca.html#grimmer2022text); Grimmer y Stewart (2013); Loughran y McDonald (2011); Egami et al. (2023)"
+categories: [texto como dato, estadística]
+description: "Un clasificador de textos con un 84%–89% de acierto casi dobla una categoría rara, atenúa efectos reales, inventa un salto de 16 puntos por polisemia y voltea el signo de una caída. Validar un 5% del archivo a mano corrige el sesgo y ahorra la mitad de la codificación humana."
+page-layout: full
+# Los bloques {webr} se ejecutan en el navegador: al renderizar no hace falta ni R ni Python.
+engine: markdown
+---
+
+:::: {.laboratorio}
+
+::: {.enunciado}
+Cuando Tim Loughran y Bill McDonald (2011) revisaron los informes financieros 10-K clasificados con el diccionario negativo de Harvard IV-4, descubrieron que el **73,8%** de las palabras marcadas como negativas (*tax*, *cost*, *capital*, *liability*, *board*) carecen de sentido negativo en finanzas. El aviso vale igual para un diccionario de palabras clave, un clasificador supervisado o un modelo de lenguaje: un 85% de acierto global convive con sesgos enormes en las cifras que realmente importan al investigador.
+
+Justin Grimmer y Brandon Stewart (2013) resumieron la regla del campo en tres palabras: *validar, validar, validar*. En *Text as Data* (Grimmer, Roberts y Stewart, 2022), medir con texto exige contrastar siempre la etiqueta automática $\hat{Y} \in \{0, 1\}$ frente a una muestra aleatoria codificada a mano ($Y \in \{0, 1\}$). Sin esa auditoría, «clasificar y contar» (enchufar $\hat{Y}$ directo en medias o regresiones) rompe dos inferencias básicas: la prevalencia $\pi = P(Y = 1)$ y la diferencia entre periodos o grupos $\Delta = \pi_1 - \pi_0$.
+
+Simulamos un archivo legislativo de `8.000` intervenciones repartidas en dos periodos (`N_grupo = 4.000` en el periodo 0 y `4.000` en el periodo 1). Un clasificador automático produce $\hat{Y}_i \in \{0, 1\}$ para los `8.000` textos, con sensibilidad $s_g = P(\hat{Y} = 1 \mid Y = 1, D = g)$ y tasa de falsos positivos $f_g = P(\hat{Y} = 1 \mid Y = 0, D = g)$ en cada periodo $g \in \{0, 1\}$. Un equipo humano lee al azar `n_val_grupo = 200` intervenciones por periodo (`400` en total, el 5% del archivo) y asigna el valor real $Y_i$.
+
+Con esa muestra validada comparamos dos correcciones frente al estimador ingenuo (`ingenuo`) y al de usar solo los textos leídos a mano (`humano`):
+
+1. **Inversión de la matriz de confusión (Rogan y Gladen, 1978; Hopkins y King, 2010):** como la tasa observada cumple $p_{\hat{Y}} = \pi\,s_1 + (1 - \pi)\,f_0$, al despejar $\pi$ sale:
+   $$\hat{\pi}_{\text{RG}} = \frac{\hat{p}_{\hat{Y}} - \hat{f}_0}{\hat{s}_1 - \hat{f}_0}.$$
+   Si se estima una sola pareja $(\hat{s}_1, \hat{f}_0)$ sobre toda la validación, esta corrección asume el mismo error en los dos periodos.
+2. **Estimador validado por grupo (aprendizaje supervisado basado en diseño / inferencia asistida por predicciones: Egami et al., 2023; Angelopoulos et al., 2023):** en cada periodo $g$, con muestra validada $V_g$ (tamaño $n$) dentro del corpus $U_g$ (tamaño $N$, fracción $\rho = n/N$), se parte de la media humana $\bar{Y}_{V_g}$ y se aprovecha la diferencia entre las predicciones de todo el periodo y las de la muestra validada:
+   $$\hat{\pi}_g(\lambda_g) = \bar{Y}_{V_g} + \lambda_g\left(\bar{\hat{Y}}_{U_g} - \bar{\hat{Y}}_{V_g}\right).$$
+   Con $\lambda_g = 1$ sale la corrección de sesgo simple ($\text{DSL}$). Con el peso óptimo $\hat{\lambda}_g = \widehat{\operatorname{Cov}}(Y_{V_g}, \hat{Y}_{V_g}) / \widehat{\operatorname{Var}}(\hat{Y}_{V_g})$ ($\text{PPI++}$), el estimador sigue siendo insesgado para cualquier error diferencial del clasificador y nunca empeora la varianza respecto a usar solo la codificación humana, cuya varianza cae en proporción $1 - (1 - \rho)\,R_g^2$.
+
+El código evalúa cinco escenarios en un archivo concreto y los repite `B = 200` veces en Monte Carlo para medir la cobertura real del intervalo al 95% y el error cuadrático medio (`RMSE`):
+
+* `1. Tasa baja`: $\pi_0 = \pi_1 = 0{,}10$ ($\Delta = 0$), error igual ($s = 0{,}85$, $f = 0{,}12$).
+* `2. Cambio real`: $\pi_0 = 0{,}15$, $\pi_1 = 0{,}45$ ($\Delta = +0{,}30$), error igual ($s = 0{,}85$, $f = 0{,}12$).
+* `3. Polisemia`: $\pi_0 = \pi_1 = 0{,}25$ ($\Delta = 0$), pero en el periodo 1 una palabra polisémica dispara los falsos positivos de $f_0 = 0{,}06$ a $f_1 = 0{,}26$ ($s = 0{,}88$).
+* `4. Cambio signo`: $\pi_0 = 0{,}35$, $\pi_1 = 0{,}20$ ($\Delta = -0{,}15$), con falsos positivos saltando de $f_0 = 0{,}05$ a $f_1 = 0{,}30$ ($s_0 = 0{,}85$, $s_1 = 0{,}90$).
+* `5. Ruido`: $\pi_0 = 0{,}20$, $\pi_1 = 0{,}45$ ($\Delta = +0{,}25$), clasificador casi aleatorio ($s = 0{,}58$, $f = 0{,}45$).
+
+**Tu tarea.**
+
+1. Completa `invertir_confusion(p_hat, s1, f0)` despejando $\pi$ de $p_{\hat{Y}} = \pi\,s_1 + (1 - \pi)\,f_0$, sin recortar el resultado a `[0, 1]`.
+2. Completa `estimar_grupo_ppi(yhat_todo, y_val, yhat_val, ajustar = TRUE)` con $\bar{Y}_{V_g} + \lambda_g(\bar{\hat{Y}}_{U_g} - \bar{\hat{Y}}_{V_g})$ usando `lambda` ya calculado.
+3. Ejecuta el bloque y lee las tres tablas (`prevalencia`, `diferencia` y `mc`) junto a los dos gráficos. Compara el sesgo en un archivo concreto, la cobertura del IC al 95% y el RMSE en 200 archivos para `ingenuo`, `rogan`, `humano`, `dsl` y `ppi`.
+4. Cambia `n_val_grupo <- 200L` por `n_val_grupo <- 50L` (solo 100 documentos codificados a mano en total) y vuelve a ejecutar; luego prueba `n_val_grupo <- 800L` (1.600 documentos humanos). ¿Mejora alguna vez `ingenuo`? ¿Cuánto gana `ppi` frente a `humano` en cada tamaño? Después devuélvelo a `200L`.
+
+::: {.callout-note collapse="true"}
+## Qué está pasando
+
+Los cinco escenarios muestran por qué el acierto global engaña y cómo responde cada estimador:
+
+* **`1. Tasa baja` ($\pi_0 = 0{,}10$, $\Delta = 0$):** en la validación la exactitud es del **86,8%**, pero la kappa de Cohen (`kappa = 0,439`, Cohen 1960) delata un acuerdo mediocre. «Clasificar y contar» infla la prevalencia real del `0,10` al **`0,185`** (casi el doble), porque un 12% de falsos positivos sobre el 90% de negativos pesa más que los verdaderos positivos. Rogan-Gladen (`0,095`) y PPI++ (`0,081`) devuelven el nivel a su sitio. En 200 archivos, `dsl` con $\lambda = 1$ tiene peor RMSE (`0,032`) que `humano` (`0,028`) porque $\operatorname{Var}(\hat{Y}) > \operatorname{Var}(Y)$ con clases raras, mientras `ppi` (`lam = 0,351`) baja el RMSE a **`0,024`**.
+* **`2. Cambio real` ($\Delta = +0{,}30$, error idéntico):** con un **89,2%** de acierto y `kappa = 0,743`, el estimador ingenuo atenúa el efecto real hasta **`0,226`** (factor teórico $s - f = 0{,}73$) y presume de un error estándar minúsculo (`0,010`) sobre 8.000 textos: en 200 archivos su IC al 95% cubre la verdad el **`0,0%`** de las veces (`rmse_ing = 0,082`). Como el error es igual en ambos periodos, Rogan-Gladen acierta (`0,300`, `rmse_rg = 0,021`). `humano` es insesgado (`cob_hum = 93,5%`, `rmse_hum = 0,044`), y `ppi` (`d_ppi = 0,308`, `ee_ppi = 0,030`, `cob_ppi = 95,0%`, `rmse_ppi = 0,031`) reduce la varianza a la mitad: 400 textos humanos más un clasificador imperfecto rinden como unos 800 textos codificados a mano.
+* **`3. Polisemia` ($\Delta = 0$, falsos positivos suben de 0,06 a 0,26):** la exactitud global sigue siendo del **84,3%** (`kappa = 0,649`), pero el estimador ingenuo inventa un salto de **`+0,160`** (`0,0%` de cobertura, `rmse_ing = 0,150`). Aplicar Rogan-Gladen global empeora la ilusión al dividir el sesgo por $\hat{s}_1 - \hat{f}_0$, inflándola hasta **`+0,220`** (`rmse_rg = 0,209`). Corregir el sesgo dentro de cada periodo con `ppi` desactiva la ilusión (`d_ppi = −0,013`, `cob_ppi = 95,5%`, `rmse_ppi = 0,031` frente a `0,042` en `humano`).
+* **`4. Cambio signo` ($\Delta = -0{,}15$, falsos positivos suben de 0,05 a 0,30):** con un **77,2%** de acierto (`kappa = 0,528`), `ingenuo` voltea el signo de la realidad y anuncia una subida de **`+0,088`** (`0,0%` de cobertura, `rmse_ing = 0,240`); Rogan-Gladen global agrava el error hasta **`+0,150`** (`rmse_rg = 0,283`). `ppi` recupera la caída real (`d_ppi = −0,188`, `cob_ppi = 96,0%`, `rmse_ppi = 0,030` frente a `0,044` en `humano`).
+* **`5. Ruido` ($\Delta = +0{,}25$, $s = 0{,}58$, $f = 0{,}45$):** la validación avisa al instante (`acc = 52,7%`, `kappa = 0,080`). `ingenuo` borra casi todo el efecto (`0,045`, `0,0%` de cobertura). Rogan-Gladen divide por un denominador casi nulo y estalla (`pi0_rg = −0,280`, `d_rg = 0,463`, **`rmse_rg = 7,551`**). `dsl` con $\lambda = 1$ sigue siendo insesgado (`cob_dsl = 97,5%`), pero infla el RMSE hasta **`0,057`** (peor que tirar el clasificador y quedarse con `humano`, `0,045`). `ppi` encoge el peso (`lam = 0,065`) y empata con `humano` (`rmse_ppi = 0,044`, `cob_ppi = 96,0%`) sin sufrir daño.
+
+El paso 4 separa el tamaño del archivo de la calidad de la medida. Con `n_val_grupo <- 50L` (solo 100 textos humanos en total, un 1,25% del archivo), `ppi` mantiene coberturas del **92,5%–94,5%** y logra RMSE de **0,048–0,068** en los escenarios 1 a 4 (`0,091` en ruido), venciendo de largo a `ingenuo` (`0,081–0,240`, `0,0%` de cobertura). Con `n_val_grupo <- 800L` (1.600 textos humanos), `ppi` baja a RMSE de **0,013–0,017** (`0,022` en ruido), mientras `ingenuo` sigue clavado en el mismo sesgo (`0,082`, `0,151`, `0,240`, `0,218`, cobertura `0,0%`).
+
+Quedan dos cautelas. Primera: aplicar Rogan-Gladen por separado en cada periodo corregiría el sesgo diferencial de los escenarios 3 y 4, pero sigue dividiendo por $\hat{s}_{1,g} - \hat{f}_{0,g}$, así que con muestras pequeñas o clasificadores débiles es inestable y explota igual que en el escenario 5; `ppi` evita ese cociente. Segunda: la validación solo garantiza insesgadez si la muestra humana es aleatoria (estratificada por las covariables del análisis) y si el código humano es fiable entre codificadores. Además, cuando la predicción entra como regresor $X$ en vez de resultado $Y$, el error de clasificación genera sesgo de atenuación y contaminación que Fong y Tyler (2021) abordan con variables instrumentales y doble muestra. El mismo cuidado con el instrumento aparece en [*¿Quién escribió «si los hombres fueran ángeles»?*](../70-si-los-hombres-fueran-angeles/) y [*¿Cambiaron las personas o cambió el examen?*](../91-cambiaron-las-personas-o-cambio-el-examen/).
+
+Angelopoulos, A. N., Bates, S., Fannjiang, C., Jordan, M. I. y Zrnic, T. (2023). Prediction-powered inference. *Science*, 382(6671), 669–674.
+
+Cohen, J. (1960). A coefficient of agreement for nominal scales. *Educational and Psychological Measurement*, 20(1), 37–46.
+
+Egami, N., Hinck, M., Stewart, B. M. y Wei, H. (2023). Using imperfect surrogates for downstream inference: Design-based supervised learning for social science applications of large language models. *Advances in Neural Information Processing Systems*, 36, 68589–68601.
+
+Fong, C. y Tyler, M. (2021). Machine learning predictions as regression covariates. *Political Analysis*, 29(4), 467–484.
+
+Grimmer, J., Roberts, M. E. y Stewart, B. M. (2022). *Text as Data: A New Framework for Machine Learning and the Social Sciences*. Princeton, NJ: Princeton University Press.
+
+Grimmer, J. y Stewart, B. M. (2013). Text as data: The promise and pitfalls of automatic content analysis methods for political texts. *Political Analysis*, 21(3), 267–297.
+
+Hopkins, D. J. y King, G. (2010). A method of automated nonparametric content analysis for social science. *American Journal of Political Science*, 54(1), 229–247.
+
+Loughran, T. y McDonald, B. (2011). When is a liability not a liability? Textual analysis, dictionaries, and 10-Ks. *Journal of Finance*, 66(1), 35–65.
+
+Rogan, W. J. y Gladen, B. (1978). Estimating prevalence from the results of a screening test. *American Journal of Epidemiology*, 107(1), 71–76.
+:::
+:::
+
+::: {.ejercicio}
+```{webr}
+#| exercise: validacion
+#| caption: "Tu código"
+set.seed(2022)
+
+# 1. Despeja la prevalencia real de p_hat = pi * s1 + (1 - pi) * f0 (sin recortar a [0, 1])
+invertir_confusion <- function(p_hat, s1, f0) {
+  ______
+}
+
+# 2. Estimador validado por grupo (DSL con ajustar = FALSE, PPI++ con ajustar = TRUE):
+#    parte de la media humana y suma lambda por la diferencia entre el corpus y la validación
+estimar_grupo_ppi <- function(yhat_todo, y_val, yhat_val, ajustar = TRUE) {
+  n <- length(y_val)
+  N <- length(yhat_todo)
+  rho <- n / N
+  v_hat <- var(yhat_val)
+  lambda <- if (!ajustar) 1 else if (v_hat == 0) 0 else cov(y_val, yhat_val) / v_hat
+  est <- ______
+  v_y <- var(y_val)
+  cov_yh <- cov(y_val, yhat_val)
+  ee <- sqrt(max(0, (v_y + (1 - rho) * (lambda^2 * v_hat - 2 * lambda * cov_yh)) / n))
+  c(est = est, ee = ee, lambda = lambda)
+}
+
+metricas_val <- function(y, yhat) {
+  acc <- mean(y == yhat)
+  s1  <- mean(yhat[y == 1L])
+  f0  <- mean(yhat[y == 0L])
+  pe  <- mean(y) * mean(yhat) + (1 - mean(y)) * (1 - mean(yhat))
+  kap <- if (pe >= 1) 0 else (acc - pe) / (1 - pe)
+  c(acc = acc, s1 = s1, f0 = f0, kappa = kap)
+}
+
+simular_escenario <- function(pi0, pi1, s0, f0, s1, f1, N_g = 4000L, n_g = 200L) {
+  y0  <- rbinom(N_g, 1L, pi0)
+  y1  <- rbinom(N_g, 1L, pi1)
+  yh0 <- rbinom(N_g, 1L, ifelse(y0 == 1L, s0, f0))
+  yh1 <- rbinom(N_g, 1L, ifelse(y1 == 1L, s1, f1))
+
+  i0 <- sample.int(N_g, n_g)
+  i1 <- sample.int(N_g, n_g)
+  met <- metricas_val(c(y0[i0], y1[i1]), c(yh0[i0], yh1[i1]))
+
+  p0_ing <- mean(yh0); p1_ing <- mean(yh1)
+  d_ing  <- p1_ing - p0_ing
+  ee_ing <- sqrt(var(yh0) / N_g + var(yh1) / N_g)
+
+  p0_rg <- invertir_confusion(p0_ing, met[["s1"]], met[["f0"]])
+  p1_rg <- invertir_confusion(p1_ing, met[["s1"]], met[["f0"]])
+  d_rg  <- p1_rg - p0_rg
+
+  d_hum  <- mean(y1[i1]) - mean(y0[i0])
+  ee_hum <- sqrt(var(y0[i0]) / n_g + var(y1[i1]) / n_g)
+
+  g0_dsl <- estimar_grupo_ppi(yh0, y0[i0], yh0[i0], ajustar = FALSE)
+  g1_dsl <- estimar_grupo_ppi(yh1, y1[i1], yh1[i1], ajustar = FALSE)
+  d_dsl  <- g1_dsl[["est"]] - g0_dsl[["est"]]
+  ee_dsl <- sqrt(g0_dsl[["ee"]]^2 + g1_dsl[["ee"]]^2)
+
+  g0_ppi <- estimar_grupo_ppi(yh0, y0[i0], yh0[i0], ajustar = TRUE)
+  g1_ppi <- estimar_grupo_ppi(yh1, y1[i1], yh1[i1], ajustar = TRUE)
+  d_ppi  <- g1_ppi[["est"]] - g0_ppi[["est"]]
+  ee_ppi <- sqrt(g0_ppi[["ee"]]^2 + g1_ppi[["ee"]]^2)
+
+  c(pi0_real = pi0, pi0_ing = p0_ing, pi0_rg = p0_rg, pi0_ppi = g0_ppi[["est"]],
+    d_real = pi1 - pi0, acc = met[["acc"]], kappa = met[["kappa"]],
+    d_ing = d_ing, ee_ing = ee_ing, d_rg = d_rg,
+    d_hum = d_hum, ee_hum = ee_hum,
+    d_dsl = d_dsl, ee_dsl = ee_dsl,
+    d_ppi = d_ppi, ee_ppi = ee_ppi,
+    lam = 0.5 * (g0_ppi[["lambda"]] + g1_ppi[["lambda"]]))
+}
+
+N_grupo <- 4000L
+n_val_grupo <- 200L
+B <- 200L
+
+escenarios <- list(
+  "1. Tasa baja"    = list(pi0 = 0.10, pi1 = 0.10, s0 = 0.85, f0 = 0.12, s1 = 0.85, f1 = 0.12),
+  "2. Cambio real"  = list(pi0 = 0.15, pi1 = 0.45, s0 = 0.85, f0 = 0.12, s1 = 0.85, f1 = 0.12),
+  "3. Polisemia"    = list(pi0 = 0.25, pi1 = 0.25, s0 = 0.88, f0 = 0.06, s1 = 0.88, f1 = 0.26),
+  "4. Cambio signo" = list(pi0 = 0.35, pi1 = 0.20, s0 = 0.85, f0 = 0.05, s1 = 0.90, f1 = 0.30),
+  "5. Ruido"        = list(pi0 = 0.20, pi1 = 0.45, s0 = 0.58, f0 = 0.45, s1 = 0.58, f1 = 0.45)
+)
+
+archivo <- t(sapply(escenarios, function(e) do.call(simular_escenario, c(e, list(N_g = N_grupo, n_g = n_val_grupo)))))
+
+mc <- t(sapply(escenarios, function(e) {
+  M <- replicate(B, do.call(simular_escenario, c(e, list(N_g = N_grupo, n_g = n_val_grupo))))
+  d0 <- e$pi1 - e$pi0
+  cob  <- function(est, ee) mean(abs(est - d0) <= 1.96 * ee)
+  rmse <- function(est) sqrt(mean((est - d0)^2))
+  c(cob_ing  = cob(M["d_ing", ], M["ee_ing", ]),
+    cob_hum  = cob(M["d_hum", ], M["ee_hum", ]),
+    cob_dsl  = cob(M["d_dsl", ], M["ee_dsl", ]),
+    cob_ppi  = cob(M["d_ppi", ], M["ee_ppi", ]),
+    rmse_ing = rmse(M["d_ing", ]),
+    rmse_rg  = rmse(M["d_rg", ]),
+    rmse_hum = rmse(M["d_hum", ]),
+    rmse_dsl = rmse(M["d_dsl", ]),
+    rmse_ppi = rmse(M["d_ppi", ]))
+}))
+
+par(mfrow = c(1, 2), mar = c(4.5, 4, 3, 1))
+
+x <- seq_len(nrow(archivo))
+etiq <- c("1. Tasa\nbaja", "2. Cambio\nreal", "3. Poli-\nsemia", "4. Cambio\nsigno", "5. Ruido")
+y_lim <- c(-0.34, 0.58)
+plot(x, archivo[, "d_real"], type = "n", xlim = c(0.5, 5.5), ylim = y_lim,
+     xaxt = "n", xlab = "", ylab = "Diferencia entre periodos (Delta)",
+     main = "Un archivo (8.000 textos, IC 95%)")
+axis(1, at = x, labels = etiq, cex.axis = 0.78)
+abline(h = 0, lty = 3, col = "grey65")
+segments(x - 0.34, archivo[, "d_real"], x + 0.34, archivo[, "d_real"], lwd = 2.5, col = "black")
+
+dibujar_ic <- function(pos, est, ee, col, pch) {
+  arrows(pos, est - 1.96 * ee, pos, est + 1.96 * ee, angle = 90, code = 3, length = 0.03, col = col, lwd = 1.4)
+  points(pos, est, pch = pch, col = col, cex = 0.95)
+}
+dibujar_ic(x - 0.24, archivo[, "d_ing"], archivo[, "ee_ing"], "#c0392b", 19)
+points(x - 0.08, pmin(pmax(archivo[, "d_rg"], y_lim[1] + 0.02), y_lim[2] - 0.02), pch = 17, col = "#e67e22", cex = 0.95)
+dibujar_ic(x + 0.08, archivo[, "d_hum"], archivo[, "ee_hum"], "grey45", 1)
+dibujar_ic(x + 0.24, archivo[, "d_ppi"], archivo[, "ee_ppi"], "#18bc9c", 15)
+legend("topleft", c("Real", "Ingenuo", "Rogan-Gladen", "Humano", "PPI++"),
+       col = c("black", "#c0392b", "#e67e22", "grey45", "#18bc9c"),
+       pch = c(NA, 19, 17, 1, 15), lty = c(1, 1, NA, 1, 1), lwd = c(2.5, 1.4, NA, 1.4, 1.4),
+       bty = "n", cex = 0.72)
+
+mat_rmse <- rbind(
+  "Ingenuo" = mc[, "rmse_ing"],
+  "Humano"  = mc[, "rmse_hum"],
+  "DSL"     = mc[, "rmse_dsl"],
+  "PPI++"   = mc[, "rmse_ppi"]
+)
+barplot(mat_rmse, beside = TRUE, col = c("#c0392b", "grey60", "#2980b9", "#18bc9c"),
+        border = NA, ylim = c(0, max(mat_rmse) * 1.18), names.arg = etiq,
+        ylab = "RMSE (200 archivos)", main = "Error total y ganancia de validación",
+        cex.names = 0.78)
+legend("topleft", rownames(mat_rmse),
+       fill = c("#c0392b", "grey60", "#2980b9", "#18bc9c"), border = NA, bty = "n", cex = 0.75)
+
+list(
+  prevalencia = round(archivo[, c("pi0_real", "pi0_ing", "pi0_rg", "pi0_ppi", "acc", "kappa")], 3),
+  diferencia  = round(archivo[, c("d_real", "d_ing", "d_rg", "d_hum", "d_dsl", "d_ppi", "ee_hum", "ee_ppi", "lam")], 3),
+  mc          = round(mc, 3)
+)
+```
+
+```{webr}
+#| exercise: validacion
+#| solution: true
+set.seed(2022)
+
+invertir_confusion <- function(p_hat, s1, f0) {
+  (p_hat - f0) / (s1 - f0)
+}
+
+estimar_grupo_ppi <- function(yhat_todo, y_val, yhat_val, ajustar = TRUE) {
+  n <- length(y_val)
+  N <- length(yhat_todo)
+  rho <- n / N
+  v_hat <- var(yhat_val)
+  lambda <- if (!ajustar) 1 else if (v_hat == 0) 0 else cov(y_val, yhat_val) / v_hat
+  est <- mean(y_val) + lambda * (mean(yhat_todo) - mean(yhat_val))
+  v_y <- var(y_val)
+  cov_yh <- cov(y_val, yhat_val)
+  ee <- sqrt(max(0, (v_y + (1 - rho) * (lambda^2 * v_hat - 2 * lambda * cov_yh)) / n))
+  c(est = est, ee = ee, lambda = lambda)
+}
+
+metricas_val <- function(y, yhat) {
+  acc <- mean(y == yhat)
+  s1  <- mean(yhat[y == 1L])
+  f0  <- mean(yhat[y == 0L])
+  pe  <- mean(y) * mean(yhat) + (1 - mean(y)) * (1 - mean(yhat))
+  kap <- if (pe >= 1) 0 else (acc - pe) / (1 - pe)
+  c(acc = acc, s1 = s1, f0 = f0, kappa = kap)
+}
+
+simular_escenario <- function(pi0, pi1, s0, f0, s1, f1, N_g = 4000L, n_g = 200L) {
+  y0  <- rbinom(N_g, 1L, pi0)
+  y1  <- rbinom(N_g, 1L, pi1)
+  yh0 <- rbinom(N_g, 1L, ifelse(y0 == 1L, s0, f0))
+  yh1 <- rbinom(N_g, 1L, ifelse(y1 == 1L, s1, f1))
+
+  i0 <- sample.int(N_g, n_g)
+  i1 <- sample.int(N_g, n_g)
+  met <- metricas_val(c(y0[i0], y1[i1]), c(yh0[i0], yh1[i1]))
+
+  p0_ing <- mean(yh0); p1_ing <- mean(yh1)
+  d_ing  <- p1_ing - p0_ing
+  ee_ing <- sqrt(var(yh0) / N_g + var(yh1) / N_g)
+
+  p0_rg <- invertir_confusion(p0_ing, met[["s1"]], met[["f0"]])
+  p1_rg <- invertir_confusion(p1_ing, met[["s1"]], met[["f0"]])
+  d_rg  <- p1_rg - p0_rg
+
+  d_hum  <- mean(y1[i1]) - mean(y0[i0])
+  ee_hum <- sqrt(var(y0[i0]) / n_g + var(y1[i1]) / n_g)
+
+  g0_dsl <- estimar_grupo_ppi(yh0, y0[i0], yh0[i0], ajustar = FALSE)
+  g1_dsl <- estimar_grupo_ppi(yh1, y1[i1], yh1[i1], ajustar = FALSE)
+  d_dsl  <- g1_dsl[["est"]] - g0_dsl[["est"]]
+  ee_dsl <- sqrt(g0_dsl[["ee"]]^2 + g1_dsl[["ee"]]^2)
+
+  g0_ppi <- estimar_grupo_ppi(yh0, y0[i0], yh0[i0], ajustar = TRUE)
+  g1_ppi <- estimar_grupo_ppi(yh1, y1[i1], yh1[i1], ajustar = TRUE)
+  d_ppi  <- g1_ppi[["est"]] - g0_ppi[["est"]]
+  ee_ppi <- sqrt(g0_ppi[["ee"]]^2 + g1_ppi[["ee"]]^2)
+
+  c(pi0_real = pi0, pi0_ing = p0_ing, pi0_rg = p0_rg, pi0_ppi = g0_ppi[["est"]],
+    d_real = pi1 - pi0, acc = met[["acc"]], kappa = met[["kappa"]],
+    d_ing = d_ing, ee_ing = ee_ing, d_rg = d_rg,
+    d_hum = d_hum, ee_hum = ee_hum,
+    d_dsl = d_dsl, ee_dsl = ee_dsl,
+    d_ppi = d_ppi, ee_ppi = ee_ppi,
+    lam = 0.5 * (g0_ppi[["lambda"]] + g1_ppi[["lambda"]]))
+}
+
+N_grupo <- 4000L
+n_val_grupo <- 200L
+B <- 200L
+
+escenarios <- list(
+  "1. Tasa baja"    = list(pi0 = 0.10, pi1 = 0.10, s0 = 0.85, f0 = 0.12, s1 = 0.85, f1 = 0.12),
+  "2. Cambio real"  = list(pi0 = 0.15, pi1 = 0.45, s0 = 0.85, f0 = 0.12, s1 = 0.85, f1 = 0.12),
+  "3. Polisemia"    = list(pi0 = 0.25, pi1 = 0.25, s0 = 0.88, f0 = 0.06, s1 = 0.88, f1 = 0.26),
+  "4. Cambio signo" = list(pi0 = 0.35, pi1 = 0.20, s0 = 0.85, f0 = 0.05, s1 = 0.90, f1 = 0.30),
+  "5. Ruido"        = list(pi0 = 0.20, pi1 = 0.45, s0 = 0.58, f0 = 0.45, s1 = 0.58, f1 = 0.45)
+)
+
+archivo <- t(sapply(escenarios, function(e) do.call(simular_escenario, c(e, list(N_g = N_grupo, n_g = n_val_grupo)))))
+
+mc <- t(sapply(escenarios, function(e) {
+  M <- replicate(B, do.call(simular_escenario, c(e, list(N_g = N_grupo, n_g = n_val_grupo))))
+  d0 <- e$pi1 - e$pi0
+  cob  <- function(est, ee) mean(abs(est - d0) <= 1.96 * ee)
+  rmse <- function(est) sqrt(mean((est - d0)^2))
+  c(cob_ing  = cob(M["d_ing", ], M["ee_ing", ]),
+    cob_hum  = cob(M["d_hum", ], M["ee_hum", ]),
+    cob_dsl  = cob(M["d_dsl", ], M["ee_dsl", ]),
+    cob_ppi  = cob(M["d_ppi", ], M["ee_ppi", ]),
+    rmse_ing = rmse(M["d_ing", ]),
+    rmse_rg  = rmse(M["d_rg", ]),
+    rmse_hum = rmse(M["d_hum", ]),
+    rmse_dsl = rmse(M["d_dsl", ]),
+    rmse_ppi = rmse(M["d_ppi", ]))
+}))
+
+par(mfrow = c(1, 2), mar = c(4.5, 4, 3, 1))
+
+x <- seq_len(nrow(archivo))
+etiq <- c("1. Tasa\nbaja", "2. Cambio\nreal", "3. Poli-\nsemia", "4. Cambio\nsigno", "5. Ruido")
+y_lim <- c(-0.34, 0.58)
+plot(x, archivo[, "d_real"], type = "n", xlim = c(0.5, 5.5), ylim = y_lim,
+     xaxt = "n", xlab = "", ylab = "Diferencia entre periodos (Delta)",
+     main = "Un archivo (8.000 textos, IC 95%)")
+axis(1, at = x, labels = etiq, cex.axis = 0.78)
+abline(h = 0, lty = 3, col = "grey65")
+segments(x - 0.34, archivo[, "d_real"], x + 0.34, archivo[, "d_real"], lwd = 2.5, col = "black")
+
+dibujar_ic <- function(pos, est, ee, col, pch) {
+  arrows(pos, est - 1.96 * ee, pos, est + 1.96 * ee, angle = 90, code = 3, length = 0.03, col = col, lwd = 1.4)
+  points(pos, est, pch = pch, col = col, cex = 0.95)
+}
+dibujar_ic(x - 0.24, archivo[, "d_ing"], archivo[, "ee_ing"], "#c0392b", 19)
+points(x - 0.08, pmin(pmax(archivo[, "d_rg"], y_lim[1] + 0.02), y_lim[2] - 0.02), pch = 17, col = "#e67e22", cex = 0.95)
+dibujar_ic(x + 0.08, archivo[, "d_hum"], archivo[, "ee_hum"], "grey45", 1)
+dibujar_ic(x + 0.24, archivo[, "d_ppi"], archivo[, "ee_ppi"], "#18bc9c", 15)
+legend("topleft", c("Real", "Ingenuo", "Rogan-Gladen", "Humano", "PPI++"),
+       col = c("black", "#c0392b", "#e67e22", "grey45", "#18bc9c"),
+       pch = c(NA, 19, 17, 1, 15), lty = c(1, 1, NA, 1, 1), lwd = c(2.5, 1.4, NA, 1.4, 1.4),
+       bty = "n", cex = 0.72)
+
+mat_rmse <- rbind(
+  "Ingenuo" = mc[, "rmse_ing"],
+  "Humano"  = mc[, "rmse_hum"],
+  "DSL"     = mc[, "rmse_dsl"],
+  "PPI++"   = mc[, "rmse_ppi"]
+)
+barplot(mat_rmse, beside = TRUE, col = c("#c0392b", "grey60", "#2980b9", "#18bc9c"),
+        border = NA, ylim = c(0, max(mat_rmse) * 1.18), names.arg = etiq,
+        ylab = "RMSE (200 archivos)", main = "Error total y ganancia de validación",
+        cex.names = 0.78)
+legend("topleft", rownames(mat_rmse),
+       fill = c("#c0392b", "grey60", "#2980b9", "#18bc9c"), border = NA, bty = "n", cex = 0.75)
+
+list(
+  prevalencia = round(archivo[, c("pi0_real", "pi0_ing", "pi0_rg", "pi0_ppi", "acc", "kappa")], 3),
+  diferencia  = round(archivo[, c("d_real", "d_ing", "d_rg", "d_hum", "d_dsl", "d_ppi", "ee_hum", "ee_ppi", "lam")], 3),
+  mc          = round(mc, 3)
+)
+```
+
+```{webr}
+#| exercise: validacion
+#| check: true
+e <- .envir_result
+f_rg  <- get0("invertir_confusion", envir = e)
+f_ppi <- get0("estimar_grupo_ppi", envir = e)
+arch  <- get0("archivo", envir = e)
+mc_r  <- get0("mc", envir = e)
+coma  <- function(x, d = 3) format(round(x, d), nsmall = d, decimal.mark = ",")
+pct   <- function(x, d = 1) paste0(format(round(100 * x, d), nsmall = d, decimal.mark = ","), "%")
+
+if (!is.function(f_rg) || !is.function(f_ppi)) {
+  list(correct = FALSE, message = "No encuentro invertir_confusion() o estimar_grupo_ppi() en tu código.")
+} else {
+  rg1 <- tryCatch(f_rg(0.193, 0.85, 0.12), error = function(err) NULL)
+  rg2 <- tryCatch(f_rg(0.08, 0.85, 0.12),  error = function(err) NULL)
+  rg3 <- tryCatch(f_rg(0.50, 0.80, 0.20),  error = function(err) NULL)
+
+  yh_todo <- c(rep(1, 60), rep(0, 40))
+  y_val   <- c(1, 1, 1, 0, 0, 0, 0, 0, 0, 0)
+  yh_val  <- c(1, 1, 0, 1, 1, 0, 0, 0, 0, 0)
+  p_dsl <- tryCatch(f_ppi(yh_todo, y_val, yh_val, ajustar = FALSE), error = function(err) NULL)
+  p_ppi <- tryCatch(f_ppi(yh_todo, y_val, yh_val, ajustar = TRUE),  error = function(err) NULL)
+
+  if (!is.numeric(rg1) || length(rg1) != 1L || is.na(rg1) ||
+      !is.numeric(rg2) || length(rg2) != 1L || is.na(rg2) ||
+      !is.numeric(rg3) || length(rg3) != 1L || is.na(rg3)) {
+    list(correct = FALSE, message = "invertir_confusion() debe devolver un número escalar sin NA.")
+  } else if (isTRUE(all.equal(unname(rg1), 0.193 / 0.85, tolerance = 1e-6))) {
+    list(correct = FALSE, message = "En invertir_confusion(), falta restar los falsos positivos `f0` en el numerador y en el denominador.")
+  } else if (isTRUE(all.equal(unname(rg1), (0.193 - 0.12) / 0.85, tolerance = 1e-6))) {
+    list(correct = FALSE, message = "El denominador de invertir_confusion() es `s1 - f0`, no solo `s1`.")
+  } else if (isTRUE(all.equal(unname(rg1), (0.193 - 0.12) / (0.85 + 0.12), tolerance = 1e-6))) {
+    list(correct = FALSE, message = "En el denominador de invertir_confusion() se resta `f0` (`s1 - f0`), no se suma.")
+  } else if (isTRUE(all.equal(unname(rg2), 0, tolerance = 1e-6))) {
+    list(correct = FALSE, message = "No recortes invertir_confusion() a [0, 1]: los valores fuera de rango avisan de que el clasificador apenas distingue.")
+  } else if (!isTRUE(all.equal(unname(rg1), 0.10, tolerance = 1e-6)) ||
+             !isTRUE(all.equal(unname(rg2), (0.08 - 0.12) / (0.85 - 0.12), tolerance = 1e-6)) ||
+             !isTRUE(all.equal(unname(rg3), 0.50, tolerance = 1e-6))) {
+    list(correct = FALSE, message = "Revisa invertir_confusion(): al despejar pi de p_hat = pi * s1 + (1 - pi) * f0 sale `(p_hat - f0) / (s1 - f0)`.")
+  } else if (!is.numeric(p_dsl) || length(p_dsl) != 3L || anyNA(p_dsl) ||
+             !is.numeric(p_ppi) || length(p_ppi) != 3L || anyNA(p_ppi)) {
+    list(correct = FALSE, message = "estimar_grupo_ppi() debe devolver el vector c(est, ee, lambda) sin NA.")
+  } else if (isTRUE(all.equal(unname(p_dsl[["est"]]), 0.30, tolerance = 1e-6))) {
+    list(correct = FALSE, message = "estimar_grupo_ppi() está devolviendo solo la media humana `mean(y_val)`: falta sumar el ajuste del corpus completo.")
+  } else if (isTRUE(all.equal(unname(p_dsl[["est"]]), 0.60, tolerance = 1e-6))) {
+    list(correct = FALSE, message = "estimar_grupo_ppi() está devolviendo la media del clasificador sin corregir con la validación humana.")
+  } else if (isTRUE(all.equal(unname(p_dsl[["est"]]), 0.10, tolerance = 1e-6))) {
+    list(correct = FALSE, message = "El signo del ajuste en estimar_grupo_ppi() está invertido: suma `lambda * (mean(yhat_todo) - mean(yhat_val))`.")
+  } else if (isTRUE(all.equal(unname(p_dsl[["est"]]), 0.70, tolerance = 1e-6))) {
+    list(correct = FALSE, message = "Parte de `mean(y_val)` y resta `mean(yhat_val)` a `mean(yhat_todo)`, no al revés.")
+  } else if (isTRUE(all.equal(unname(p_ppi[["est"]]), 0.50, tolerance = 1e-6))) {
+    list(correct = FALSE, message = "Falta multiplicar el término de corrección por el peso `lambda` en estimar_grupo_ppi().")
+  } else if (isTRUE(all.equal(unname(p_ppi[["est"]]), 17 / 30, tolerance = 1e-6))) {
+    list(correct = FALSE, message = "`mean(yhat_todo) + lambda * (mean(y_val) - mean(yhat_val))` es sesgado cuando `lambda` no vale 1: parte de `mean(y_val)` y suma `lambda * (mean(yhat_todo) - mean(yhat_val))`.")
+  } else if (!isTRUE(all.equal(unname(p_dsl[["est"]]), 0.50, tolerance = 1e-6)) ||
+             !isTRUE(all.equal(unname(p_ppi[["est"]]), 11 / 30, tolerance = 1e-6))) {
+    list(correct = FALSE, message = "Revisa la fórmula de `est` en estimar_grupo_ppi(): `mean(y_val) + lambda * (mean(yhat_todo) - mean(yhat_val))`.")
+  } else if (!is.matrix(arch) || nrow(arch) != 5L || !is.matrix(mc_r) || nrow(mc_r) != 5L ||
+             !all(c("cob_ing", "cob_ppi", "rmse_hum", "rmse_dsl", "rmse_ppi") %in% colnames(mc_r))) {
+    list(correct = FALSE, message = "La simulación debe generar las matrices archivo y mc completas.")
+  } else {
+    list(
+      correct = TRUE,
+      message = paste0(
+        "¡Correcto! El clasificador ingenuo infla la prevalencia del 0,100 al ", coma(arch[1, "pi0_ing"]),
+        " y cubre el ", pct(mc_r[3, "cob_ing"]), " en polisemia y el ", pct(mc_r[4, "cob_ing"]),
+        " en cambio de signo. PPI++ cubre el ", pct(mc_r[3, "cob_ppi"]), " y el ", pct(mc_r[4, "cob_ppi"]),
+        ", baja el RMSE frente a usar solo codificación humana (en polisemia, de ",
+        coma(mc_r[3, "rmse_hum"]), " a ", coma(mc_r[3, "rmse_ppi"]),
+        ") y evita el sobreerror de DSL con ruido (", coma(mc_r[5, "rmse_dsl"]), " frente a ", coma(mc_r[5, "rmse_ppi"]), ")."
+      )
+    )
+  }
+}
+```
+
+::: {.hint exercise="validacion"}
+Despejar $\pi$ en $p_{\hat{Y}} = f_0 + \pi\,(s_1 - f_0)$ da `(p_hat - f0) / (s1 - f0)`. En `estimar_grupo_ppi()`, partir de `mean(y_val)` y sumar `lambda * (mean(yhat_todo) - mean(yhat_val))` mantiene la insesgadez para cualquier `lambda`.
+:::
+
+::: {.solution exercise="validacion"}
+`(p_hat - f0) / (s1 - f0)` en `invertir_confusion()`, y `mean(y_val) + lambda * (mean(yhat_todo) - mean(yhat_val))` en `estimar_grupo_ppi()`.
+:::
+:::
+
+::::
