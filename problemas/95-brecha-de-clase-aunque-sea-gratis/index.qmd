@@ -1,0 +1,415 @@
+---
+title: "¿Por qué persiste la brecha de clase aunque la universidad sea gratis?"
+numero: 95
+nivel: 2
+dificultad: "Intermedio"
+duracion: "30 min"
+lectura: "[Breen y Goldthorpe (1997)](https://nuevasomosaguas.github.io/biblioteca.html#breen1997explaining); [Boudon (1974)](https://nuevasomosaguas.github.io/biblioteca.html#breen1997explaining); Erikson et al. (2005); Shavit y Blossfeld (1993)"
+categories: [DBO, desigualdad]
+description: "Dos estudiantes con las mismas notas y matrícula gratuita eligen distinto si buscan ante todo no bajar de la clase de sus padres. El modelo de Breen y Goldthorpe muestra por qué abaratar los estudios expande las aulas sin cerrar la brecha relativa, y qué cambia cuando cae el castigo del suspenso."
+page-layout: full
+# Los bloques {webr} se ejecutan en el navegador: al renderizar no hace falta ni R ni Python.
+engine: markdown
+---
+
+:::: {.laboratorio}
+
+::: {.enunciado}
+Cuando Yossi Shavit y Hans-Peter Blossfeld (1993) reunieron datos de trece países industrializados a lo largo del siglo XX, encontraron un patrón incómodo: la expansión educativa multiplicó el número de graduados, pero la ventaja relativa de las clases altas para seguir estudiando apenas se movió, salvo en Suecia y los Países Bajos. Raymond Boudon (1974) había separado esa desigualdad en dos piezas: los **efectos primarios** (diferencias de rendimiento académico entre clases) y los **efectos secundarios** (decisiones distintas de seguir o dejar los estudios a igualdad de notas).
+
+En 1997, Richard Breen y John H. Goldthorpe formalizaron por qué persisten los efectos secundarios sin suponer valores culturales distintos ni falta de ambición. Su motor es la **aversión relativa al riesgo**, pariente sociológico de la aversión a las pérdidas respecto a un punto de referencia (Kahneman y Tversky, 1979): las familias de todas las clases comparten la misma prioridad, evitar que sus hijos caigan por debajo de la clase de origen.
+
+El modelo reduce el mercado de trabajo a tres destinos: clase de servicio ($S$), clase obrera ($W$) e infraclase o precariedad ($U$). Al terminar la etapa obligatoria, cada estudiante elige si **seguir** (pagando un coste $c$, asequible si los recursos familiares cumplen $R_i \ge c$) o **dejarlo** (coste cero). Si sigue, aprueba con probabilidad subjetiva $p_i$ (creciente con su nota) y suspende con probabilidad $1 - p_i$. La matriz $M$ fija las probabilidades de destino laboral, iguales para todos:
+
+* `Aprobar`: `0,64` Servicio, `0,36` Obrera, `0` Infraclase.
+* `Suspender`: `0,04` Servicio, `0,96 - u_susp` Obrera, `u_susp = 0,40` Infraclase.
+* `Dejarlo`: `0,16` Servicio, `0,64` Obrera, `0,20` Infraclase.
+
+Suspender penaliza frente a dejarlo a tiempo (`u_susp = 0,40` frente a `0,20`) por el coste de oportunidad y el estigma del abandono. Con vector de utilidades $u = (u_S, u_W, u_U)$, las utilidades esperadas de `Aprobar`, `Suspender` y `Dejarlo` son $(u_P, u_F, u_L)^\top = M\,u$. Bajo aversión relativa al riesgo, la clase de servicio valora solo mantenerse en $S$ ($u_S = (1, 0, 0)$) y la clase obrera valora evitar la infraclase $U$ ($u_W = (1, 1, 0)$). Seguir compensa cuando:
+
+$$p_i\,u_P + (1 - p_i)\,u_F > u_L.$$
+
+Para medir cuánto pesa cada fuente, Erikson, Goldthorpe, Jackson, Yaish y Cox (2005) propusieron una descomposición contrafactual en escala *log-odds* ($\operatorname{logit}(p) = \ln[p/(1 - p)]$, cuya diferencia entre clases es $\ln\text{OR}$). Además de las tasas observadas ($p_{SS}$ y $p_{WW}$), se calculan dos contrafactuales: $p_{SW}$ (notas de clase de servicio con recursos y umbral de clase obrera) y $p_{WS}$ (notas de clase obrera con recursos y umbral de clase de servicio). Entre $WW$ y $SS$ hay dos rutas exactas:
+
+* Ruta 1 ($WW \to SW \to SS$): primario $= l_{SW} - l_{WW}$, secundario $= l_{SS} - l_{SW}$.
+* Ruta 2 ($WW \to WS \to SS$): secundario $= l_{WS} - l_{WW}$, primario $= l_{SS} - l_{WS}$.
+
+Promediar ambas rutas da una descomposición simétrica que suma exactamente $l_{SS} - l_{WW}$.
+
+La simulación genera `n = 50.000` estudiantes por clase con notas normales separadas por `brecha_A = 0,80` desviaciones típicas (compartiendo los cuantiles `zA` y `zR` para aislar el mecanismo sin ruido de muestreo), `p_aprobar = plogis(-0.45 + 1.35 * nota)` y recursos log-normales con mediana `24.000 euros` en servicio y `12.000 euros` en obrera. Evalúa siete escenarios y barre el coste `c` de `24` a `0` miles de euros.
+
+**Tu tarea.**
+
+1. Despeja el umbral mínimo $p^*$ de $p\,u_P + (1 - p)\,u_F > u_L$ y completa `umbral_continuar(M, u)` multiplicando `M %*% u` (sin recortar a `[0, 1]`).
+2. Completa `descomponer_efectos(p_SS, p_WW, p_SW, p_WS)` devolviendo `c(primario = ..., secundario = ...)` como media de las dos rutas contrafactuales en escala *log-odds* usando `l_SS`, `l_WW`, `l_SW` y `l_WS`.
+3. Ejecuta el bloque y lee `tabla`, `barrido` y los dos gráficos. Compara cómo cambian $\pi_S$, $\pi_W$, la brecha en puntos porcentuales y el `OR` al bajar `c` de `24` a `0`, y compara los escenarios `3`, `5`, `6` y `7`.
+4. Cambia `u_susp <- 0.40` por `u_susp <- 0.60` (castigo severo del suspenso) y luego por `u_susp <- 0.25` (red de seguridad). ¿Qué les pasa a `p_W_star`, a `3. Gratis` y a `5. Gratis + igual capac.` en cada caso? Después devuélvelo a `0.40`.
+
+::: {.callout-note collapse="true"}
+## Qué está pasando
+
+Con las mismas probabilidades de éxito laboral (`M_base`, `u_susp = 0,40`) y las mismas reglas de decisión, la aversión relativa al riesgo parte a los estudiantes por la mitad. Un joven de clase de servicio solo necesita `p_S_star = 0,200` (`(0,16 − 0,04) / (0,64 − 0,04)`) para seguir: dejarlo equivale casi a renunciar a mantener la clase de sus padres. Un joven de clase obrera necesita `p_W_star = 0,500` (`(0,80 − 0,60) / (1,00 − 0,60)`), porque suspender dobla su riesgo de caer en la infraclase del 20% al 40%. Con un 40% de opciones de aprobar y matrícula gratuita, el primero sigue y el segundo lo deja.
+
+El `barrido` de costes desde `24.000 euros` hasta `0` reproduce la desigualdad persistente de Shavit y Blossfeld (1993). Al hacer gratuita la enseñanza, el acceso en clase obrera se multiplica por más de seis (del **3,5%** al **23,3%**) y en clase de servicio se dobla (del **43,2%** al **86,1%**). Aun así, la razón de ventajas (`OR`) se queda casi inmóvil entre **20,5** y **22,2** (`21,2` en `c = 24`, `21,5` en `c = 12`, `22,2` en `c = 6` y **`20,5`** en `c = 0`), y la brecha absoluta crece de **39,8** a **62,9** puntos porcentuales. Abaratar la matrícula abre la puerta a quienes ya superaban el umbral `0,50`, pero deja intacto el miedo a suspender.
+
+Los siete escenarios separan cada pieza del mecanismo:
+
+* `1. Base (c = 12)`: `pi_S = 73,8%`, `pi_W = 11,6%`, `OR = 21,5`; el efecto primario vale `0,966` y el secundario `2,101` (**68,5%** secundario).
+* `3. Gratis (c = 0)`: eliminar las tasas sube `pi_W` al `23,3%` y `pi_S` al `86,1%` (`OR = 20,5`), pero el efecto secundario solo baja de `2,101` a `1,694` (**56,1%** del total).
+* `4. Igual capacidad (c = 12)` y `5. Gratis + igual capac.`: igualar las notas borra por completo el efecto primario (`0,000`), y aun con matrícula gratuita queda una brecha de **38,5** puntos (`75,3%` frente a `36,8%`, `OR = 5,24`, **100%** secundario).
+* `6. Gratis + red seguridad`: rebajar el riesgo de infraclase tras suspender de `0,40` a `0,25` hunde `p_W_star` de `0,50` a **`0,20`**, igualando el umbral de la clase de servicio. La matrícula obrera salta del `23,3%` al **`61,3%`**, la brecha cae a **24,9** puntos, el `OR` se desploma a **`3,93`** y el efecto secundario desaparece (**0,0%**).
+* `7. Gratis sin RRA (lineal)`: con utilidad lineal común `c(1, 0.5, 0)`, ambas clases comparten el umbral `0,320`, el efecto secundario cae a **0,0%** y el `OR` queda en **`3,62`**.
+
+El paso 4 confirma el papel del castigo al suspenso:
+
+* Con `u_susp = 0,60`: `p_W_star` sube a **`0,667`** sin mover `p_S_star` (`0,200`). En `3. Gratis`, la matrícula obrera cae a menos de la mitad (del `23,3%` al **`10,6%`**, `OR = 52,2`, `cuota_sec = 64,9%`), y en `5. Gratis + igual capac.` baja al **`20,0%`** (`brecha = 55,3` puntos, `OR = 12,2`).
+* Con `u_susp = 0,25`: `p_W_star` baja a **`0,200`**. En `1. Base (c = 12)` queda un efecto secundario del **60,0%** (`OR = 6,36`) debido solo al coste frente a los recursos; al hacer la matrícula gratuita (`3. Gratis`) el efecto secundario desaparece (**0,0%**, `OR = 3,93`), y al igualar también las notas (`5. Gratis + igual capac.`) ambas clases empatan en **`75,3%`** (`brecha = 0,0`, **`OR = 1,00`**).
+
+Los estudios empíricos matizan el peso relativo de cada canal y cómo evoluciona. En Inglaterra y Gales, Erikson et al. (2005) y Jackson et al. (2007) hallaron que los efectos primarios pesaban en torno al triple que los secundarios (la cuota secundaria pasó del 30%–40% en los años 1970–1980 al 20%–25% a inicios de los 2000). En Alemania, Stocké (2007) y Breen y Yaish (2006) contrastaron las predicciones sobre expectativas y aversión al riesgo en decisiones reales. Más tarde, Breen, Luijkx, Müller y Pollak (2009) mostraron que en ocho países europeos la desigualdad educativa sí cayó a lo largo del siglo XX cuando los Estados redujeron a la vez el coste de estudiar y la vulnerabilidad de los hogares, justo el canal de `6. Gratis + red seguridad`. Quedan dos límites conocidos: cuando una etapa se universaliza, la ventaja se desplaza hacia la rama o el centro (*desigualdad efectivamente mantenida*, Lucas, 2001), y el modelo de decisión aislada omite que las credenciales compiten por los mismos puestos, como ocurre en [*Todos con máster*](../50-todos-con-master/) y [*¿Cuántas generaciones dura la cuna?*](../37-movilidad-markov/).
+
+Boudon, R. (1974 [1973]). *Education, Opportunity, and Social Inequality: Changing Prospects in Western Society*. New York: Wiley.
+
+Breen, R. y Goldthorpe, J. H. (1997). Explaining educational differentials: Towards a formal rational action theory. *Rationality and Society*, 9(3), 275–305.
+
+Breen, R., Luijkx, R., Müller, W. y Pollak, R. (2009). Nonpersistent inequality in educational attainment: Evidence from eight European countries. *American Journal of Sociology*, 114(5), 1475–1521.
+
+Breen, R. y Yaish, M. (2006). Testing the Breen-Goldthorpe model of educational decision making. En S. L. Morgan, D. B. Grusky y G. S. Fields (eds.), *Mobility and Inequality: Frontiers of Research in Sociology and Economics* (pp. 232–258). Stanford, CA: Stanford University Press.
+
+Erikson, R., Goldthorpe, J. H., Jackson, M., Yaish, M. y Cox, D. R. (2005). On class differentials in educational attainment. *Proceedings of the National Academy of Sciences*, 102(27), 9730–9733.
+
+Jackson, M., Erikson, R., Goldthorpe, J. H. y Yaish, M. (2007). Primary and secondary effects in class differentials in educational attainment: The transition to A-level courses in England and Wales. *Acta Sociologica*, 50(3), 211–229.
+
+Kahneman, D. y Tversky, A. (1979). Prospect theory: An analysis of decision under risk. *Econometrica*, 47(2), 263–291.
+
+Lucas, S. R. (2001). Effectively maintained inequality: Education transitions, track mobility, and social background effects. *American Journal of Sociology*, 106(6), 1642–1690.
+
+Shavit, Y. y Blossfeld, H.-P. (eds.) (1993). *Persistent Inequality: Changing Educational Attainment in Thirteen Countries*. Boulder, CO: Westview Press.
+
+Stocké, V. (2007). Explaining educational decision and effects of families' social class position: An empirical test of the Breen-Goldthorpe model of educational attainment. *European Sociological Review*, 23(4), 505–519.
+:::
+:::
+
+::: {.ejercicio}
+```{webr}
+#| exercise: breen
+#| caption: "Tu código"
+set.seed(1997)
+
+u_susp <- 0.40
+
+M_base <- rbind(
+  Aprobar   = c(S = 0.64, W = 0.36, U = 0.00),
+  Suspender = c(S = 0.04, W = 0.96 - u_susp, U = u_susp),
+  Dejarlo   = c(S = 0.16, W = 0.64, U = 0.20)
+)
+
+M_red <- rbind(
+  Aprobar   = c(S = 0.64, W = 0.36, U = 0.00),
+  Suspender = c(S = 0.04, W = 0.71, U = 0.25),
+  Dejarlo   = c(S = 0.16, W = 0.64, U = 0.20)
+)
+
+u_S_rra <- c(S = 1, W = 0, U = 0)
+u_W_rra <- c(S = 1, W = 1, U = 0)
+u_lin   <- c(S = 1, W = 0.5, U = 0)
+
+logit <- function(p) log(p / (1 - p))
+
+# 1. Utilidad esperada (M %*% u) de Aprobar, Suspender y Dejarlo, y umbral p* para seguir
+umbral_continuar <- function(M, u) {
+  ______
+}
+
+# 2. Descomposición contrafactual en log-odds: devuelve c(primario = ..., secundario = ...)
+descomponer_efectos <- function(p_SS, p_WW, p_SW, p_WS) {
+  l_SS <- logit(p_SS); l_WW <- logit(p_WW)
+  l_SW <- logit(p_SW); l_WS <- logit(p_WS)
+  ______
+}
+
+n  <- 50000L
+zA <- rnorm(n)
+zR <- rnorm(n)
+
+evaluar <- function(coste, brecha_A = 0.80, M = M_base,
+                    u_S = u_S_rra, u_W = u_W_rra, med_RS = 24, med_RW = 12) {
+  p_star_S <- umbral_continuar(M, u_S)
+  p_star_W <- umbral_continuar(M, u_W)
+
+  p_A_S <- plogis(-0.45 + 1.35 * ( 0.5 * brecha_A + zA))
+  p_A_W <- plogis(-0.45 + 1.35 * (-0.5 * brecha_A + zA))
+
+  R_S <- med_RS * exp(0.65 * zR)
+  R_W <- med_RW * exp(0.65 * zR)
+
+  p_SS <- mean(R_S >= coste & p_A_S > p_star_S)
+  p_WW <- mean(R_W >= coste & p_A_W > p_star_W)
+  p_SW <- mean(R_W >= coste & p_A_S > p_star_W)
+  p_WS <- mean(R_S >= coste & p_A_W > p_star_S)
+
+  dec <- descomponer_efectos(p_SS, p_WW, p_SW, p_WS)[c("primario", "secundario")]
+  tot <- sum(dec)
+  or  <- (p_SS / (1 - p_SS)) / (p_WW / (1 - p_WW))
+
+  c(p_S_star = unname(p_star_S), p_W_star = unname(p_star_W),
+    pi_S = p_SS, pi_W = p_WW, brecha_pp = 100 * (p_SS - p_WW),
+    OR = or, prim = dec[["primario"]], sec = dec[["secundario"]],
+    cuota_sec = if (abs(tot) < 1e-12) 0 else dec[["secundario"]] / tot)
+}
+
+escenarios <- list(
+  "1. Base (c = 12)"            = list(coste = 12),
+  "2. Beca mitad (c = 6)"       = list(coste = 6),
+  "3. Gratis (c = 0)"           = list(coste = 0),
+  "4. Igual capacidad (c = 12)" = list(coste = 12, brecha_A = 0),
+  "5. Gratis + igual capac."    = list(coste = 0,  brecha_A = 0),
+  "6. Gratis + red seguridad"   = list(coste = 0,  M = M_red),
+  "7. Gratis sin RRA (lineal)"  = list(coste = 0,  u_S = u_lin, u_W = u_lin)
+)
+
+tabla <- t(sapply(escenarios, function(e) do.call(evaluar, e)))
+
+costes  <- seq(24, 0, by = -2)
+barrido <- t(sapply(costes, function(cc) evaluar(coste = cc)))
+rownames(barrido) <- paste0("c = ", costes)
+
+par(mfrow = c(1, 2), mar = c(4.5, 4, 3, 1))
+
+plot(costes, barrido[, "pi_S"], type = "l", lwd = 2, col = "#2c3e50",
+     xlim = c(24, 0), ylim = c(0, 1.08),
+     xlab = "Coste de estudiar (miles de euros, de 24 a 0)",
+     ylab = "Proporción", main = "Abaratar expande, pero persiste la brecha")
+lines(costes, barrido[, "pi_W"], lwd = 2, col = "#c0392b")
+lines(costes, barrido[, "cuota_sec"], lwd = 2, lty = 2, col = "#18bc9c")
+abline(v = c(12, 0), lty = 3, col = "grey65")
+legend("topleft", c("Clase de servicio", "Clase obrera", "Cuota efecto secundario"),
+       col = c("#2c3e50", "#c0392b", "#18bc9c"), lwd = 2, lty = c(1, 1, 2), bty = "n", cex = 0.76)
+
+idx <- c(1, 3, 4, 5, 6, 7)
+mat <- rbind(Primario = tabla[idx, "prim"], Secundario = tabla[idx, "sec"])
+tot_bar <- colSums(mat)
+tope <- max(tot_bar) * 1.22
+bp <- barplot(mat, col = c("#2c3e50", "#c0392b"), border = NA, ylim = c(0, tope),
+              names.arg = c("Base\nc=12", "Gratis\nc=0", "Igual\ncap.", "Gratis\n+ ig.", "Gratis\n+ red", "Sin\nRRA"),
+              ylab = "Desigualdad en log-odds (ln OR)",
+              main = "Efecto primario frente a secundario", cex.names = 0.76)
+etq_or <- paste0("OR=", format(round(tabla[idx, "OR"], 1), nsmall = 1, decimal.mark = ","))
+text(bp, tot_bar + tope * 0.04, etq_or, cex = 0.70, col = "grey25")
+legend("topright", c("Primario (notas)", "Secundario (elección)"),
+       fill = c("#2c3e50", "#c0392b"), border = NA, bty = "n", cex = 0.76)
+
+list(
+  tabla   = round(tabla, 3),
+  barrido = round(barrido[c("c = 24", "c = 18", "c = 12", "c = 6", "c = 0"),
+                          c("pi_S", "pi_W", "brecha_pp", "OR", "cuota_sec")], 3)
+)
+```
+
+```{webr}
+#| exercise: breen
+#| solution: true
+set.seed(1997)
+
+u_susp <- 0.40
+
+M_base <- rbind(
+  Aprobar   = c(S = 0.64, W = 0.36, U = 0.00),
+  Suspender = c(S = 0.04, W = 0.96 - u_susp, U = u_susp),
+  Dejarlo   = c(S = 0.16, W = 0.64, U = 0.20)
+)
+
+M_red <- rbind(
+  Aprobar   = c(S = 0.64, W = 0.36, U = 0.00),
+  Suspender = c(S = 0.04, W = 0.71, U = 0.25),
+  Dejarlo   = c(S = 0.16, W = 0.64, U = 0.20)
+)
+
+u_S_rra <- c(S = 1, W = 0, U = 0)
+u_W_rra <- c(S = 1, W = 1, U = 0)
+u_lin   <- c(S = 1, W = 0.5, U = 0)
+
+logit <- function(p) log(p / (1 - p))
+
+umbral_continuar <- function(M, u) {
+  ue <- as.vector(M %*% u)
+  (ue[3] - ue[2]) / (ue[1] - ue[2])
+}
+
+descomponer_efectos <- function(p_SS, p_WW, p_SW, p_WS) {
+  l_SS <- logit(p_SS); l_WW <- logit(p_WW)
+  l_SW <- logit(p_SW); l_WS <- logit(p_WS)
+  c(primario   = 0.5 * ((l_SW - l_WW) + (l_SS - l_WS)),
+    secundario = 0.5 * ((l_SS - l_SW) + (l_WS - l_WW)))
+}
+
+n  <- 50000L
+zA <- rnorm(n)
+zR <- rnorm(n)
+
+evaluar <- function(coste, brecha_A = 0.80, M = M_base,
+                    u_S = u_S_rra, u_W = u_W_rra, med_RS = 24, med_RW = 12) {
+  p_star_S <- umbral_continuar(M, u_S)
+  p_star_W <- umbral_continuar(M, u_W)
+
+  p_A_S <- plogis(-0.45 + 1.35 * ( 0.5 * brecha_A + zA))
+  p_A_W <- plogis(-0.45 + 1.35 * (-0.5 * brecha_A + zA))
+
+  R_S <- med_RS * exp(0.65 * zR)
+  R_W <- med_RW * exp(0.65 * zR)
+
+  p_SS <- mean(R_S >= coste & p_A_S > p_star_S)
+  p_WW <- mean(R_W >= coste & p_A_W > p_star_W)
+  p_SW <- mean(R_W >= coste & p_A_S > p_star_W)
+  p_WS <- mean(R_S >= coste & p_A_W > p_star_S)
+
+  dec <- descomponer_efectos(p_SS, p_WW, p_SW, p_WS)[c("primario", "secundario")]
+  tot <- sum(dec)
+  or  <- (p_SS / (1 - p_SS)) / (p_WW / (1 - p_WW))
+
+  c(p_S_star = unname(p_star_S), p_W_star = unname(p_star_W),
+    pi_S = p_SS, pi_W = p_WW, brecha_pp = 100 * (p_SS - p_WW),
+    OR = or, prim = dec[["primario"]], sec = dec[["secundario"]],
+    cuota_sec = if (abs(tot) < 1e-12) 0 else dec[["secundario"]] / tot)
+}
+
+escenarios <- list(
+  "1. Base (c = 12)"            = list(coste = 12),
+  "2. Beca mitad (c = 6)"       = list(coste = 6),
+  "3. Gratis (c = 0)"           = list(coste = 0),
+  "4. Igual capacidad (c = 12)" = list(coste = 12, brecha_A = 0),
+  "5. Gratis + igual capac."    = list(coste = 0,  brecha_A = 0),
+  "6. Gratis + red seguridad"   = list(coste = 0,  M = M_red),
+  "7. Gratis sin RRA (lineal)"  = list(coste = 0,  u_S = u_lin, u_W = u_lin)
+)
+
+tabla <- t(sapply(escenarios, function(e) do.call(evaluar, e)))
+
+costes  <- seq(24, 0, by = -2)
+barrido <- t(sapply(costes, function(cc) evaluar(coste = cc)))
+rownames(barrido) <- paste0("c = ", costes)
+
+par(mfrow = c(1, 2), mar = c(4.5, 4, 3, 1))
+
+plot(costes, barrido[, "pi_S"], type = "l", lwd = 2, col = "#2c3e50",
+     xlim = c(24, 0), ylim = c(0, 1.08),
+     xlab = "Coste de estudiar (miles de euros, de 24 a 0)",
+     ylab = "Proporción", main = "Abaratar expande, pero persiste la brecha")
+lines(costes, barrido[, "pi_W"], lwd = 2, col = "#c0392b")
+lines(costes, barrido[, "cuota_sec"], lwd = 2, lty = 2, col = "#18bc9c")
+abline(v = c(12, 0), lty = 3, col = "grey65")
+legend("topleft", c("Clase de servicio", "Clase obrera", "Cuota efecto secundario"),
+       col = c("#2c3e50", "#c0392b", "#18bc9c"), lwd = 2, lty = c(1, 1, 2), bty = "n", cex = 0.76)
+
+idx <- c(1, 3, 4, 5, 6, 7)
+mat <- rbind(Primario = tabla[idx, "prim"], Secundario = tabla[idx, "sec"])
+tot_bar <- colSums(mat)
+tope <- max(tot_bar) * 1.22
+bp <- barplot(mat, col = c("#2c3e50", "#c0392b"), border = NA, ylim = c(0, tope),
+              names.arg = c("Base\nc=12", "Gratis\nc=0", "Igual\ncap.", "Gratis\n+ ig.", "Gratis\n+ red", "Sin\nRRA"),
+              ylab = "Desigualdad en log-odds (ln OR)",
+              main = "Efecto primario frente a secundario", cex.names = 0.76)
+etq_or <- paste0("OR=", format(round(tabla[idx, "OR"], 1), nsmall = 1, decimal.mark = ","))
+text(bp, tot_bar + tope * 0.04, etq_or, cex = 0.70, col = "grey25")
+legend("topright", c("Primario (notas)", "Secundario (elección)"),
+       fill = c("#2c3e50", "#c0392b"), border = NA, bty = "n", cex = 0.76)
+
+list(
+  tabla   = round(tabla, 3),
+  barrido = round(barrido[c("c = 24", "c = 18", "c = 12", "c = 6", "c = 0"),
+                          c("pi_S", "pi_W", "brecha_pp", "OR", "cuota_sec")], 3)
+)
+```
+
+```{webr}
+#| exercise: breen
+#| check: true
+e <- .envir_result
+f_umb <- get0("umbral_continuar", envir = e)
+f_dec <- get0("descomponer_efectos", envir = e)
+tab   <- get0("tabla", envir = e)
+coma  <- function(x, d = 2) format(round(x, d), nsmall = d, decimal.mark = ",")
+pct   <- function(x, d = 1) paste0(format(round(100 * x, d), nsmall = d, decimal.mark = ","), "%")
+
+if (!is.function(f_umb) || !is.function(f_dec)) {
+  list(correct = FALSE, message = "No encuentro umbral_continuar() o descomponer_efectos() en tu código.")
+} else {
+  M_t <- rbind(c(0.64, 0.36, 0), c(0.04, 0.56, 0.40), c(0.16, 0.64, 0.20))
+  M_t2 <- rbind(c(0.70, 0.30, 0), c(0.10, 0.60, 0.30), c(0.05, 0.55, 0.40))
+
+  pS   <- tryCatch(f_umb(M_t, c(1, 0, 0)),   error = function(err) NULL)
+  pW   <- tryCatch(f_umb(M_t, c(1, 1, 0)),   error = function(err) NULL)
+  pL   <- tryCatch(f_umb(M_t, c(1, 0.5, 0)), error = function(err) NULL)
+  pNeg <- tryCatch(f_umb(M_t2, c(1, 1, 0)),  error = function(err) NULL)
+
+  l_SS <- log(0.80 / 0.20); l_WW <- log(0.20 / 0.80)
+  l_SW <- log(0.50 / 0.50); l_WS <- log(0.60 / 0.40)
+  esp_prim <- 0.5 * ((l_SW - l_WW) + (l_SS - l_WS))
+  esp_sec  <- 0.5 * ((l_SS - l_SW) + (l_WS - l_WW))
+  d_test   <- tryCatch(f_dec(0.80, 0.20, 0.50, 0.60), error = function(err) NULL)
+
+  if (!is.numeric(pS) || length(pS) != 1L || !is.finite(pS) ||
+      !is.numeric(pW) || length(pW) != 1L || !is.finite(pW) ||
+      !is.numeric(pL) || length(pL) != 1L || !is.finite(pL) ||
+      !is.numeric(pNeg) || length(pNeg) != 1L || !is.finite(pNeg)) {
+    list(correct = FALSE, message = "umbral_continuar() debe devolver un único número finito sin NA.")
+  } else if (isTRUE(all.equal(unname(pW), 0.80, tolerance = 1e-6))) {
+    list(correct = FALSE, message = "umbral_continuar() olvida la utilidad al suspender ue[2]: es (ue[3] - ue[2]) / (ue[1] - ue[2]), no ue[3] / ue[1].")
+  } else if (isTRUE(all.equal(unname(pW), -0.50, tolerance = 1e-6))) {
+    list(correct = FALSE, message = "El numerador de umbral_continuar() tiene el signo invertido: es ue[3] - ue[2], no ue[2] - ue[3].")
+  } else if (isTRUE(all.equal(unname(pW), 1.00, tolerance = 1e-6))) {
+    list(correct = FALSE, message = "El denominador de umbral_continuar() es (ue[1] - ue[2]), la ganancia de aprobar frente a suspender, no (ue[1] - ue[3]).")
+  } else if (isTRUE(all.equal(unname(pS), 0.80, tolerance = 1e-6))) {
+    list(correct = FALSE, message = "umbral_continuar() devuelve 1 - p* en vez de p*: despeja p de p*u_P + (1 - p)*u_F = u_L.")
+  } else if (isTRUE(all.equal(unname(pNeg), 0, tolerance = 1e-6))) {
+    list(correct = FALSE, message = "No recortes umbral_continuar() a [0, 1]: un valor negativo indica que seguir domina siempre incluso con p = 0.")
+  } else if (!isTRUE(all.equal(unname(pS), 0.20, tolerance = 1e-6)) ||
+             !isTRUE(all.equal(unname(pW), 0.50, tolerance = 1e-6)) ||
+             !isTRUE(all.equal(unname(pL), 0.32, tolerance = 1e-6)) ||
+             !isTRUE(all.equal(unname(pNeg), -1 / 3, tolerance = 1e-6))) {
+    list(correct = FALSE, message = "Revisa umbral_continuar(): calcula ue <- as.vector(M %*% u) y devuelve (ue[3] - ue[2]) / (ue[1] - ue[2]).")
+  } else if (!is.numeric(d_test) || length(d_test) != 2L || anyNA(d_test)) {
+    list(correct = FALSE, message = "descomponer_efectos() debe devolver un vector numérico de longitud 2 sin NA.")
+  } else if (!all(c("primario", "secundario") %in% names(d_test))) {
+    list(correct = FALSE, message = "descomponer_efectos() debe devolver un vector con nombres `primario` y `secundario`.")
+  } else if (isTRUE(all.equal(unname(d_test[c("primario", "secundario")]), c(esp_sec, esp_prim), tolerance = 1e-6))) {
+    list(correct = FALSE, message = "Has intercambiado primario y secundario en descomponer_efectos(): el primario cambia las notas (SW frente a WW y SS frente a WS) y el secundario cambia la clase de decisión.")
+  } else if (isTRUE(all.equal(unname(d_test[c("primario", "secundario")]), 2 * c(esp_prim, esp_sec), tolerance = 1e-6))) {
+    list(correct = FALSE, message = "Falta multiplicar por 0,5 en descomponer_efectos(): hay que promediar las dos rutas para que sumen l_SS - l_WW.")
+  } else if (isTRUE(all.equal(unname(d_test[c("primario", "secundario")]), c(l_SW - l_WW, l_SS - l_SW), tolerance = 1e-6))) {
+    list(correct = FALSE, message = "Has usado solo la primera ruta en descomponer_efectos(): promedia también la ruta WW -> WS -> SS.")
+  } else if (isTRUE(all.equal(unname(d_test[c("primario", "secundario")]), c(l_SS - l_WS, l_WS - l_WW), tolerance = 1e-6))) {
+    list(correct = FALSE, message = "Has usado solo la segunda ruta en descomponer_efectos(): promedia también la ruta WW -> SW -> SS.")
+  } else if (isTRUE(all.equal(unname(d_test[c("primario", "secundario")]),
+                              c(0.5 * ((0.50 - 0.20) + (0.80 - 0.60)), 0.5 * ((0.80 - 0.50) + (0.60 - 0.20))),
+                              tolerance = 1e-6))) {
+    list(correct = FALSE, message = "descomponer_efectos() debe operar en escala log-odds (l_SS, l_WW, l_SW, l_WS), no sobre probabilidades brutas.")
+  } else if (!isTRUE(all.equal(unname(d_test[c("primario", "secundario")]), c(esp_prim, esp_sec), tolerance = 1e-6))) {
+    list(correct = FALSE, message = "Revisa descomponer_efectos(): promedia las dos rutas contrafactuales en log-odds para primario y secundario.")
+  } else if (!is.matrix(tab) || nrow(tab) != 7L ||
+             !all(c("p_S_star", "p_W_star", "pi_S", "pi_W", "OR", "cuota_sec") %in% colnames(tab))) {
+    list(correct = FALSE, message = "La simulación debe producir la tabla con los 7 escenarios.")
+  } else {
+    list(
+      correct = TRUE,
+      message = paste0(
+        "¡Correcto! Con p_S* = ", coma(tab[1, "p_S_star"], 3), " y p_W* = ", coma(tab[1, "p_W_star"], 3),
+        ", en Base (c = 12) estudian el ", pct(tab[1, "pi_S"]), " y el ", pct(tab[1, "pi_W"]),
+        " (OR = ", coma(tab[1, "OR"]), "). Con matrícula gratis (c = 0), suben al ",
+        pct(tab[3, "pi_S"]), " y al ", pct(tab[3, "pi_W"]), " (OR = ", coma(tab[3, "OR"]),
+        "), e igualando notas y coste queda un OR de ", coma(tab[5, "OR"]), "."
+      )
+    )
+  }
+}
+```
+
+::: {.hint exercise="breen"}
+`ue <- as.vector(M %*% u)` devuelve `c(u_P, u_F, u_L)`. Despejar $p$ de $p\,u_P + (1 - p)\,u_F = u_L$ da `(ue[3] - ue[2]) / (ue[1] - ue[2])`. En `descomponer_efectos()`, promedia las dos rutas entre `WW` y `SS` en *log-odds*: `0.5 * ((l_SW - l_WW) + (l_SS - l_WS))` para `primario`, y `0.5 * ((l_SS - l_SW) + (l_WS - l_WW))` para `secundario`.
+:::
+
+::: {.solution exercise="breen"}
+`ue <- as.vector(M %*% u); (ue[3] - ue[2]) / (ue[1] - ue[2])` en `umbral_continuar()`, y `c(primario = 0.5 * ((l_SW - l_WW) + (l_SS - l_WS)), secundario = 0.5 * ((l_SS - l_SW) + (l_WS - l_WW)))` en `descomponer_efectos()`.
+:::
+:::
+
+::::
