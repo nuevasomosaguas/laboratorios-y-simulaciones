@@ -3,7 +3,7 @@ title: "La sabiduría de la multitud, y cuándo falla"
 numero: 26
 nivel: 1
 duracion: "20 min"
-lectura: "[Page (2007)](https://nuevasomosaguas.github.io/biblioteca.html#page2007difference); [Caplan (2007)](https://nuevasomosaguas.github.io/biblioteca.html#caplan2007myth)"
+lectura: "[Page (2007)](https://nuevasomosaguas.github.io/biblioteca.html#page2018model); [Caplan (2007)](https://nuevasomosaguas.github.io/biblioteca.html#caplan2007myth)"
 dificultad: "Iniciación"
 categories: [juegos y votación, estadística]
 description: "Cien personas adivinan cuántos garbanzos hay en un tarro. La media acierta mejor que casi todos, salvo si todos se equivocan hacia el mismo lado."
