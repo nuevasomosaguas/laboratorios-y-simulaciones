@@ -1,0 +1,563 @@
+---
+title: "¿Son las pantallas o el instituto?"
+numero: 101
+nivel: 3
+dificultad: "Avanzado"
+duracion: "40 min"
+lectura: "Hansen, Sabia y Schaller (2024); Hansen y Lang (2011); Bacher-Hicks et al. (2022); [Angrist y Pischke (2009)](https://nuevasomosaguas.github.io/biblioteca.html#angrist2009mostly); [Huntington-Klein (2021)](https://nuevasomosaguas.github.io/biblioteca.html#huntingtonklein2021effect)"
+categories: [inferencia causal, estadística, demografía]
+description: "Los suicidios juveniles cayeron un 25% cuando cerraron los institutos en marzo de 2020 y subieron entre un 12% y un 18% al reabrir. Una regresión de Poisson con efectos fijos de zona y mes-año, más un grupo placebo de 19–25 años, separa el efecto del instituto del clima, el confinamiento y las pantallas."
+page-layout: full
+# Los bloques {webr} se ejecutan en el navegador: al renderizar no hace falta ni R ni Python.
+engine: markdown
+---
+
+:::: {.laboratorio}
+
+::: {.enunciado}
+Entre 2007 y 2018 la tasa de suicidio en jóvenes de 12 a 18 años se duplicó en Estados Unidos (de `3,9` a `7,9` por cada 100.000 habitantes), y los episodios de depresión mayor entre 12 y 17 años pasaron del `7,9%` en 2006 al `15,7%` en 2019 (SAMHSA, 2021). Buena parte del debate público señala a los teléfonos inteligentes y las redes sociales. Esa hipótesis encaja con la subida sostenida desde 2007 y con el repunte de la depresión y de las urgencias por intentos de suicidio en chicas jóvenes durante la pandemia (+50%; Yard et al., 2021). Pero choca con un hecho de marzo de 2020: justo cuando el confinamiento disparó el tiempo frente a las pantallas, los suicidios consumados entre 12 y 18 años **cayeron un 25%** en marzo (entre el 25% y el 38% de marzo a mayo respecto a enero) y siguieron bajos todo el verano.
+
+Benjamin Hansen, Joseph J. Sabia y Jessamyn Schaller (2024; NBER W30795) pusieron a prueba otra hipótesis: la asistencia presencial al instituto. Para medir cuándo abrían y cerraban las escuelas en cada condado usaron datos anonimizados de ubicación de 40 millones de teléfonos móviles en centros de primaria y secundaria (SafeGraph), y los cruzaron con los registros mensuales de mortalidad de los CDC. Su diseño combina tres piezas:
+
+1. **Calendarios escolares distintos (1990–2019).** En verano los suicidios de 12–18 años caen en picado y en diciembre bajan otra vez, mientras que en jóvenes adultos de 19–25 años (que ya terminaron el instituto) la curva apenas se mueve. Si fuera un efecto del calor o la luz solar, todos los condados bajarían y subirían a la vez. En los condados donde el curso empieza a principios de agosto y acaba en mayo, los suicidios caen antes en junio y repuntan ya en **agosto**; donde el curso va de septiembre a finales de junio, siguen bajos en agosto y suben en **septiembre**.
+2. **Cierre y reapertura escalonada en 2020.** Al reabrir las clases presenciales en otoño de 2020 a ritmos distintos según el condado, los suicidios de 12–18 años subieron entre un **12% y un 18%** al pasar de cierre a apertura presencial completa, tras controlar por cierres de bares y restaurantes, muertes por COVID-19, desempleo y efectos fijos. En el **grupo placebo de 19–25 años**, el efecto del tráfico escolar fue cero.
+3. **Regresión de Poisson con exposición.** Como el número mensual de suicidios en un territorio es un conteo pequeño con muchos ceros, una regresión lineal sobre $\ln(\text{tasa})$ falla cuando el conteo es cero. El modelo de Poisson estima la media condicional con el logaritmo de la exposición $E_{cmt}$ (población multiplicada por los días del mes) fijado con coeficiente 1 (`offset`):
+
+$$\mathbb{E}[Y_{cmt} \mid X_{cmt}] = \exp\bigl(\alpha_c + \lambda_{mt} + \beta_1\,\text{Inst}_{cmt} + \beta_2\,\text{Ocio}_{cmt} + \ln E_{cmt}\bigr).$$
+
+El cambio porcentual exacto asociado a pasar de escuela cerrada ($\text{Inst} = 0$) a presencial completa ($\text{Inst} = 1$) es la **semielasticidad**:
+
+$$\Delta\% = 100 \cdot \bigl(\exp(\beta_1) - 1\bigr).$$
+
+La simulación construye un panel mensual de `60` zonas durante cuatro años (`2017–2020`, `2.880` observaciones), con mitad de zonas de calendario **temprano** (agosto–mayo) y mitad **tardío** (septiembre–junio), y tres políticas de reapertura en otoño de 2020 (**presencial**, **híbrido** y **remoto**). El efecto real del instituto es $\beta_{\text{inst}} = 0{,}16$ (`+17,4%`) en 12–18 años y `0` en el grupo placebo de 19–25 años. Ambos grupos comparten la movilidad de ocio (`ocio`) y un parámetro `efecto_pantallas` que añade un choque común desde marzo de 2020.
+
+**Tu tarea.**
+
+1. Completa `semi_elasticidad(beta)` para devolver el cambio porcentual exacto `100 * (exp(beta) - 1)`.
+2. Completa `ajustar_poisson()` ajustando el modelo de Poisson (`glm`) con `family = poisson()` y `offset = log(e_mod)`.
+3. Completa `brecha_calendario(datos)` calculando, en los años prepandemia (`2017–2019`), el cambio entre agosto y junio (`i_temp["8"] - i_temp["6"]` e `i_tard["8"] - i_tard["6"]`) y su diferencia en diferencias (`did_calendario_pp`). Ejecuta el bloque y lee la tabla y los dos gráficos.
+4. Cambia `efecto_pantallas <- 0` por `efecto_pantallas <- 0.30` (como si el confinamiento y el exceso de pantallas disparasen el malestar un 35% desde marzo de 2020, igual que ocurrió con la depresión y las urgencias) y vuelve a ejecutar. ¿Qué le pasa a la caída de marzo de 2020 en el gráfico, qué le pasa al estimador simple (`1. solo EF zona`) y qué le ocurre al estimador completo (`3. + mes-año`)? Después devuélvelo a `0`.
+
+::: {.callout-note collapse="true"}
+## Qué está pasando
+
+Las tres pruebas del diseño apuntan en la misma dirección:
+
+* **Estacionalidad por calendarios (panel izquierdo, 2017–2019).** En los jóvenes de 19–25 años (línea gris), la tasa mensual ronda 100 todo el año con un ligero repunte estival y una leve caída en diciembre. En los de 12–18 años, la caída de verano sigue el calendario escolar: en las zonas de inicio temprano (agosto–mayo), agosto queda **13,41 puntos** por encima de junio (`ago_menos_jun_temprano = 13,41`); en las de inicio tardío (septiembre–junio), agosto queda **5,27 puntos** por debajo de junio (`-5,27`). La diferencia en diferencias entre calendarios es de **18,68 puntos**, imposible de atribuir al clima.
+* **Cierre y reapertura en 2020 (panel derecho).** Con `efecto_pantallas = 0`, los dos grupos de adolescentes se desploman tres meses antes de lo normal al cerrar los institutos en marzo de 2020, mientras el placebo de 19–25 años aguanta cerca de 95. Al llegar el otoño, las zonas que reabren en presencial vuelven hacia 88–104, mientras las que siguen en remoto permanecen entre 77 y 81.
+* **Regresión de Poisson con efectos fijos (tabla).** Un `8,0%` de las celdas zona-mes tienen cero suicidios adolescentes, de modo que `glm(..., family = poisson(), offset = log(e_mod))` aprovecha toda la muestra sin descartar ni alterar los ceros. El modelo simple (`1. solo EF zona`) sobreestima el efecto (`beta = 0,226`, **+25,4%**) porque confunde el instituto con el confinamiento general (`ocio`) y el verano. Añadir año y ocio (`2. + año y ocio`) lo deja en `0,200` (**+22,2%**), aún contaminado por la estacionalidad estival. Al incluir efectos fijos de `anio_mes` (`3. completo: + mes-año`), la identificación descansa solo en comparaciones dentro del mismo mes entre zonas con distinto calendario o distinta reapertura: el estimador clava `beta = 0,150` (**+16,1%**, EE `0,037`), muy cerca del `0,16` real (`+17,4%`) y en línea con el `0,149` (`+16,1%`) de la Tabla 2 (col. 5) de Hansen, Sabia y Schaller (2024). En el **placebo de 19–25 años**, el mismo modelo da `beta = 0,028` (**+2,8%**, EE `0,023`), indistinguible de cero.
+
+El paso 4 (`efecto_pantallas <- 0.30`) responde a la pregunta del título. Cuando un choque agregado en 2020 (pantallas, aislamiento o ansiedad pandémica) empuja el riesgo hacia arriba desde marzo:
+
+* En el panel derecho **desaparece la caída de marzo de 2020**: las curvas adolescentes suben por encima de 100 (como ocurrió con los episodios de depresión y las visitas a urgencias).
+* El estimador ingenuo (`1. solo EF zona`) se desploma de **+25,4%** a **+3,6%** (`beta = 0,035`): mirar solo el antes y después de 2020 esconde casi todo el efecto del instituto bajo el choque agregado.
+* El estimador completo con efectos fijos de `anio_mes` (`3. completo`) sigue intacto en `beta = 0,149` (**+16,1%**, EE `0,036`), y el placebo de 19–25 años en `0,026` (**+2,6%**). Los efectos fijos de mes-año absorben cualquier choque común a todas las zonas y aíslan la brecha entre quienes volvieron al aula y quienes siguieron en remoto ese mismo mes.
+
+Dos hechos pueden ser ciertos a la vez: las pantallas o el deterioro general de la salud mental pueden explicar parte de la tendencia desde 2007 y del aumento de la depresión media en 2020, mientras la asistencia presencial al instituto añade un riesgo agudo cercano al 15% en los estudiantes más vulnerables. ¿Por qué mecanismo? Hansen, Sabia y Schaller (2024) descartan el acceso a armas de fuego (el efecto se concentra en suicidios sin arma) y la supervisión parental directa (el efecto no difiere entre días lectivos y fines de semana), y señalan el **acoso escolar**: al reabrir las clases, las búsquedas en Google de *bullying* subieron un 63%, las de *cyber bullying* un 48% y las de *school bullying* un 107% (en línea con Bacher-Hicks et al., 2022), y en la encuesta nacional YRBS de 2021 cayó el acoso presencial mientras el ciberacoso no cedió.
+
+Como subrayan los propios autores, nada de esto aconseja cerrar colegios: la escuela genera beneficios enormes en aprendizaje, salud, detección de maltrato infantil, comedores y empleo de los padres, y los cierres de 2020 provocaron pérdidas educativas serias. Lo que muestra la evidencia es dónde mirar para reducir el riesgo sin cerrar las aulas: prevención del acoso escolar y acceso a salud mental. Para otro ejemplo de diferencias en diferencias con controles placebo, véase [*¿En qué medida afecta a la esperanza de vida suprimir la televisión pública?*](../76-suprimir-la-television-publica/).
+
+Angrist, J. D. y Pischke, J.-S. (2009). *Mostly Harmless Econometrics: An Empiricist's Companion*. Princeton: Princeton University Press.
+
+Bacher-Hicks, A., Goodman, J., Green, J. G. y Holt, M. K. (2022). The COVID-19 pandemic disrupted both school bullying and cyberbullying. *American Economic Review: Insights*, 4(3), 353–370.
+
+Hansen, B. y Lang, M. (2011). Back to school blues: Seasonality of youth suicide and the academic calendar. *Economics of Education Review*, 30(5), 850–861.
+
+Hansen, B., Sabia, J. J. y Schaller, J. (2024). In-person schooling and youth suicide: Evidence from school calendars and pandemic school closures. *The Journal of Human Resources*, 59(S), S227–S255.
+
+Huntington-Klein, N. (2021). *The Effect: An Introduction to Research Design and Causality*. Boca Raton: Chapman and Hall/CRC.
+
+Yard, E., Radhakrishnan, L., Ballesteros, M. F. et al. (2021). Emergency department visits for suspected suicide attempts among persons aged 12–25 years before and during the COVID-19 pandemic—United States, January 2019–May 2021. *Morbidity and Mortality Weekly Report*, 70(24), 888–894.
+:::
+:::
+
+::: {.ejercicio}
+```{webr}
+#| exercise: instituto
+#| caption: "Tu código"
+set.seed(2024)
+
+# 1. Cambio porcentual exacto asociado a un coeficiente log-tasa beta de Poisson
+semi_elasticidad <- function(beta) {
+  ______
+}
+
+# 2. Regresión de Poisson con exposición fija (offset = log(e_mod))
+ajustar_poisson <- function(datos, col_y, col_exp, modo = c("simple", "controles", "completo")) {
+  modo <- match.arg(modo)
+  datos$y_mod <- datos[[col_y]]
+  datos$e_mod <- datos[[col_exp]]
+  form <- switch(
+    modo,
+    simple    = y_mod ~ inst + factor(zona),
+    controles = y_mod ~ inst + ocio + factor(anio) + factor(zona),
+    completo  = y_mod ~ inst + ocio + factor(anio_mes) + factor(zona)
+  )
+  fit <- ______
+  s <- summary(fit)$coefficients["inst", ]
+  b <- unname(s["Estimate"])
+  ee <- unname(s["Std. Error"])
+  c(beta = b, ee = ee, cambio_pct = semi_elasticidad(b))
+}
+
+tasa_mensual_indice <- function(datos, col_y, col_exp, meses_base = 1:2) {
+  tasas <- tapply(datos[[col_y]], datos$mes, sum) / tapply(datos[[col_exp]], datos$mes, sum)
+  100 * tasas / mean(tasas[meses_base])
+}
+
+# 3. Diferencia en diferencias de calendarios (2017-2019): agosto menos junio en temprano frente a tardío
+brecha_calendario <- function(datos) {
+  pre <- datos[datos$anio < 2020, ]
+  i_temp <- tasa_mensual_indice(pre[pre$calendario == "temprano", ], "suic_jov", "exp_jov", 1:2)
+  i_tard <- tasa_mensual_indice(pre[pre$calendario == "tardio",   ], "suic_jov", "exp_jov", 1:2)
+  c(
+    ago_menos_jun_temprano = ______,
+    ago_menos_jun_tardio   = ______,
+    did_calendario_pp      = ______
+  )
+}
+
+simular_panel <- function(n_zonas = 60, efecto_inst = 0.16, efecto_ocio = 0.14,
+                          efecto_pantallas = 0) {
+  dias_mes <- c(31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
+  anios <- 2017:2020
+  cal  <- rep(c("temprano", "tardio"), length.out = n_zonas)
+  reap <- rep(c("presencial", "hibrido", "remoto"), each = n_zonas / 3)
+  ef_zona <- rnorm(n_zonas, 0, 0.20)
+  pob_jov <- round(exp(rnorm(n_zonas, log(1200000), 1.15)))
+  pob_adu <- round(pob_jov * 1.15)
+
+  grid <- expand.grid(mes = 1:12, anio = anios, zona = seq_len(n_zonas))
+  grid$calendario <- cal[grid$zona]
+  grid$reapertura <- reap[grid$zona]
+  grid$dias <- dias_mes[grid$mes]
+  grid$verano <- as.integer(grid$mes %in% 6:8)
+  grid$pandemia <- as.integer(grid$anio == 2020 & grid$mes >= 3)
+  grid$anio_mes <- paste0(grid$anio, "-", sprintf("%02d", grid$mes))
+
+  inst <- rep(1.0, nrow(grid))
+  inst[grid$mes == 7] <- 0.08
+  inst[grid$mes == 6 & grid$calendario == "temprano"] <- 0.12
+  inst[grid$mes == 6 & grid$calendario == "tardio"]   <- 0.68
+  inst[grid$mes == 8 & grid$calendario == "temprano"] <- 0.88
+  inst[grid$mes == 8 & grid$calendario == "tardio"]   <- 0.10
+  inst[grid$mes == 12] <- 0.72
+  inst[grid$anio == 2020 & grid$mes %in% 3:6] <- 0.10
+
+  otono20 <- grid$anio == 2020 & ((grid$calendario == "temprano" & grid$mes >= 8) |
+                                 (grid$calendario == "tardio"   & grid$mes >= 9))
+  factor_reap <- ifelse(grid$reapertura == "presencial", 0.94,
+                 ifelse(grid$reapertura == "hibrido",    0.50, 0.14))
+  inst[otono20] <- inst[otono20] * factor_reap[otono20]
+  inst <- pmin(1, pmax(0.05, inst + rnorm(nrow(grid), 0, 0.03)))
+
+  ocio <- rep(1.0, nrow(grid))
+  ocio[grid$anio == 2020 & grid$mes == 3] <- 0.55
+  ocio[grid$anio == 2020 & grid$mes == 4] <- 0.35
+  ocio[grid$anio == 2020 & grid$mes == 5] <- 0.52
+  ocio[grid$anio == 2020 & grid$mes %in% 6:7] <- 0.74
+  o20 <- grid$anio == 2020 & grid$mes >= 8
+  ocio[o20] <- ifelse(grid$reapertura[o20] == "presencial", 0.86,
+               ifelse(grid$reapertura[o20] == "hibrido",    0.72, 0.58))
+  ocio <- pmin(1.1, pmax(0.25, ocio + rnorm(nrow(grid), 0, 0.04)))
+
+  grid$inst <- inst
+  grid$ocio <- ocio
+  grid$exp_jov <- pob_jov[grid$zona] * (grid$dias / 365) / 1e5
+  grid$exp_adu <- pob_adu[grid$zona] * (grid$dias / 365) / 1e5
+
+  dic <- as.integer(grid$mes == 12)
+  eta_jov <- log(5.5) + ef_zona[grid$zona] +
+    efecto_inst * grid$inst +
+    efecto_ocio * grid$ocio -
+    0.04 * grid$verano - 0.06 * dic +
+    efecto_pantallas * grid$pandemia
+
+  eta_adu <- log(13.0) + ef_zona[grid$zona] +
+    (efecto_ocio * 0.65) * grid$ocio +
+    0.03 * grid$verano - 0.06 * dic +
+    (efecto_pantallas * 0.65) * grid$pandemia
+
+  u_jov <- runif(nrow(grid))
+  u_adu <- runif(nrow(grid))
+  grid$suic_jov <- qpois(u_jov, lambda = grid$exp_jov * exp(eta_jov))
+  grid$suic_adu <- qpois(u_adu, lambda = grid$exp_adu * exp(eta_adu))
+  grid
+}
+
+efecto_pantallas <- 0
+datos <- simular_panel(efecto_pantallas = efecto_pantallas)
+
+tabla <- rbind(
+  "1. 12-18 (solo EF zona)"         = ajustar_poisson(datos, "suic_jov", "exp_jov", "simple"),
+  "2. 12-18 (+ año y ocio)"         = ajustar_poisson(datos, "suic_jov", "exp_jov", "controles"),
+  "3. 12-18 (completo: + mes-año)"  = ajustar_poisson(datos, "suic_jov", "exp_jov", "completo"),
+  "4. Placebo 19-25 (completo)"     = ajustar_poisson(datos, "suic_adu", "exp_adu", "completo")
+)
+calendarios <- brecha_calendario(datos)
+
+par(mfrow = c(1, 2), mar = c(4.2, 4.0, 3.0, 0.8), las = 1)
+meses_lbl <- c("E", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D")
+
+pre <- datos[datos$anio < 2020, ]
+s_temp <- tasa_mensual_indice(pre[pre$calendario == "temprano", ], "suic_jov", "exp_jov", 1:2)
+s_tard <- tasa_mensual_indice(pre[pre$calendario == "tardio",   ], "suic_jov", "exp_jov", 1:2)
+s_adu  <- tasa_mensual_indice(pre, "suic_adu", "exp_adu", 1:2)
+
+yl1 <- range(c(76, 110, s_temp, s_tard, s_adu))
+plot(1:12, s_temp, type = "n", ylim = c(yl1[1] - 3, yl1[2] + 13), xaxt = "n",
+     xlab = "Mes del año", ylab = "Tasa (enero-febrero = 100)",
+     main = "Calendarios (2017-2019)", cex.main = 0.98, bty = "l")
+rect(5.5, par("usr")[3], 8.5, par("usr")[4], col = "#f2f2f2", border = NA)
+abline(h = 100, col = "#b0b0b0", lty = 3)
+axis(1, at = 1:12, labels = meses_lbl, cex.axis = 0.72, gap.axis = 0)
+lines(1:12, s_adu,  col = "#7f7f7f", lwd = 1.6, lty = 2)
+lines(1:12, s_temp, col = "#c44e52", lwd = 2.1, type = "b", pch = 16, cex = 0.72)
+lines(1:12, s_tard, col = "#2b6cb0", lwd = 2.1, type = "b", pch = 17, cex = 0.72)
+legend("top", ncol = 1,
+       legend = c("12-18 inicio agosto", "12-18 inicio sept.", "19-25 (placebo)"),
+       col = c("#c44e52", "#2b6cb0", "#7f7f7f"),
+       pch = c(16, 17, NA), lty = c(1, 1, 2), lwd = c(2.1, 2.1, 1.6),
+       bty = "n", cex = 0.72)
+
+d20 <- datos[datos$anio == 2020, ]
+r_pres <- tasa_mensual_indice(d20[d20$reapertura == "presencial", ], "suic_jov", "exp_jov", 1:2)
+r_rem  <- tasa_mensual_indice(d20[d20$reapertura == "remoto",     ], "suic_jov", "exp_jov", 1:2)
+r_adu  <- tasa_mensual_indice(d20, "suic_adu", "exp_adu", 1:2)
+
+yl2 <- range(c(68, 114, r_pres, r_rem, r_adu))
+plot(1:12, r_pres, type = "n", ylim = c(yl2[1] - 3, yl2[2] + 18), xaxt = "n",
+     xlab = "Mes de 2020", ylab = "",
+     main = "Cierre y reapertura (2020)", cex.main = 0.98, bty = "l")
+rect(2.5, par("usr")[3], 6.5, par("usr")[4], col = "#f2f2f2", border = NA)
+abline(h = 100, col = "#b0b0b0", lty = 3)
+abline(v = 8.5, col = "#999999", lty = 3)
+axis(1, at = 1:12, labels = meses_lbl, cex.axis = 0.72, gap.axis = 0)
+lines(1:12, r_adu,  col = "#7f7f7f", lwd = 1.6, lty = 2)
+lines(1:12, r_pres, col = "#c44e52", lwd = 2.1, type = "b", pch = 16, cex = 0.72)
+lines(1:12, r_rem,  col = "#2a9d8f", lwd = 2.1, type = "b", pch = 15, cex = 0.72)
+legend("top", ncol = 1,
+       legend = c("12-18 reabre presencial", "12-18 sigue remoto", "19-25 (placebo)"),
+       col = c("#c44e52", "#2a9d8f", "#7f7f7f"),
+       pch = c(16, 15, NA), lty = c(1, 1, 2), lwd = c(2.1, 2.1, 1.6),
+       bty = "n", cex = 0.72)
+
+list(
+  ceros_pct = round(100 * mean(datos$suic_jov == 0), 1),
+  calendarios = round(calendarios, 2),
+  poisson = round(tabla, 3)
+)
+```
+
+```{webr}
+#| exercise: instituto
+#| solution: true
+set.seed(2024)
+
+semi_elasticidad <- function(beta) {
+  100 * (exp(beta) - 1)
+}
+
+ajustar_poisson <- function(datos, col_y, col_exp, modo = c("simple", "controles", "completo")) {
+  modo <- match.arg(modo)
+  datos$y_mod <- datos[[col_y]]
+  datos$e_mod <- datos[[col_exp]]
+  form <- switch(
+    modo,
+    simple    = y_mod ~ inst + factor(zona),
+    controles = y_mod ~ inst + ocio + factor(anio) + factor(zona),
+    completo  = y_mod ~ inst + ocio + factor(anio_mes) + factor(zona)
+  )
+  fit <- glm(form, data = datos, family = poisson(), offset = log(e_mod))
+  s <- summary(fit)$coefficients["inst", ]
+  b <- unname(s["Estimate"])
+  ee <- unname(s["Std. Error"])
+  c(beta = b, ee = ee, cambio_pct = semi_elasticidad(b))
+}
+
+tasa_mensual_indice <- function(datos, col_y, col_exp, meses_base = 1:2) {
+  tasas <- tapply(datos[[col_y]], datos$mes, sum) / tapply(datos[[col_exp]], datos$mes, sum)
+  100 * tasas / mean(tasas[meses_base])
+}
+
+brecha_calendario <- function(datos) {
+  pre <- datos[datos$anio < 2020, ]
+  i_temp <- tasa_mensual_indice(pre[pre$calendario == "temprano", ], "suic_jov", "exp_jov", 1:2)
+  i_tard <- tasa_mensual_indice(pre[pre$calendario == "tardio",   ], "suic_jov", "exp_jov", 1:2)
+  c(
+    ago_menos_jun_temprano = unname(i_temp["8"] - i_temp["6"]),
+    ago_menos_jun_tardio   = unname(i_tard["8"] - i_tard["6"]),
+    did_calendario_pp      = unname((i_temp["8"] - i_temp["6"]) - (i_tard["8"] - i_tard["6"]))
+  )
+}
+
+simular_panel <- function(n_zonas = 60, efecto_inst = 0.16, efecto_ocio = 0.14,
+                          efecto_pantallas = 0) {
+  dias_mes <- c(31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
+  anios <- 2017:2020
+  cal  <- rep(c("temprano", "tardio"), length.out = n_zonas)
+  reap <- rep(c("presencial", "hibrido", "remoto"), each = n_zonas / 3)
+  ef_zona <- rnorm(n_zonas, 0, 0.20)
+  pob_jov <- round(exp(rnorm(n_zonas, log(1200000), 1.15)))
+  pob_adu <- round(pob_jov * 1.15)
+
+  grid <- expand.grid(mes = 1:12, anio = anios, zona = seq_len(n_zonas))
+  grid$calendario <- cal[grid$zona]
+  grid$reapertura <- reap[grid$zona]
+  grid$dias <- dias_mes[grid$mes]
+  grid$verano <- as.integer(grid$mes %in% 6:8)
+  grid$pandemia <- as.integer(grid$anio == 2020 & grid$mes >= 3)
+  grid$anio_mes <- paste0(grid$anio, "-", sprintf("%02d", grid$mes))
+
+  inst <- rep(1.0, nrow(grid))
+  inst[grid$mes == 7] <- 0.08
+  inst[grid$mes == 6 & grid$calendario == "temprano"] <- 0.12
+  inst[grid$mes == 6 & grid$calendario == "tardio"]   <- 0.68
+  inst[grid$mes == 8 & grid$calendario == "temprano"] <- 0.88
+  inst[grid$mes == 8 & grid$calendario == "tardio"]   <- 0.10
+  inst[grid$mes == 12] <- 0.72
+  inst[grid$anio == 2020 & grid$mes %in% 3:6] <- 0.10
+
+  otono20 <- grid$anio == 2020 & ((grid$calendario == "temprano" & grid$mes >= 8) |
+                                 (grid$calendario == "tardio"   & grid$mes >= 9))
+  factor_reap <- ifelse(grid$reapertura == "presencial", 0.94,
+                 ifelse(grid$reapertura == "hibrido",    0.50, 0.14))
+  inst[otono20] <- inst[otono20] * factor_reap[otono20]
+  inst <- pmin(1, pmax(0.05, inst + rnorm(nrow(grid), 0, 0.03)))
+
+  ocio <- rep(1.0, nrow(grid))
+  ocio[grid$anio == 2020 & grid$mes == 3] <- 0.55
+  ocio[grid$anio == 2020 & grid$mes == 4] <- 0.35
+  ocio[grid$anio == 2020 & grid$mes == 5] <- 0.52
+  ocio[grid$anio == 2020 & grid$mes %in% 6:7] <- 0.74
+  o20 <- grid$anio == 2020 & grid$mes >= 8
+  ocio[o20] <- ifelse(grid$reapertura[o20] == "presencial", 0.86,
+               ifelse(grid$reapertura[o20] == "hibrido",    0.72, 0.58))
+  ocio <- pmin(1.1, pmax(0.25, ocio + rnorm(nrow(grid), 0, 0.04)))
+
+  grid$inst <- inst
+  grid$ocio <- ocio
+  grid$exp_jov <- pob_jov[grid$zona] * (grid$dias / 365) / 1e5
+  grid$exp_adu <- pob_adu[grid$zona] * (grid$dias / 365) / 1e5
+
+  dic <- as.integer(grid$mes == 12)
+  eta_jov <- log(5.5) + ef_zona[grid$zona] +
+    efecto_inst * grid$inst +
+    efecto_ocio * grid$ocio -
+    0.04 * grid$verano - 0.06 * dic +
+    efecto_pantallas * grid$pandemia
+
+  eta_adu <- log(13.0) + ef_zona[grid$zona] +
+    (efecto_ocio * 0.65) * grid$ocio +
+    0.03 * grid$verano - 0.06 * dic +
+    (efecto_pantallas * 0.65) * grid$pandemia
+
+  u_jov <- runif(nrow(grid))
+  u_adu <- runif(nrow(grid))
+  grid$suic_jov <- qpois(u_jov, lambda = grid$exp_jov * exp(eta_jov))
+  grid$suic_adu <- qpois(u_adu, lambda = grid$exp_adu * exp(eta_adu))
+  grid
+}
+
+efecto_pantallas <- 0
+datos <- simular_panel(efecto_pantallas = efecto_pantallas)
+
+tabla <- rbind(
+  "1. 12-18 (solo EF zona)"         = ajustar_poisson(datos, "suic_jov", "exp_jov", "simple"),
+  "2. 12-18 (+ año y ocio)"         = ajustar_poisson(datos, "suic_jov", "exp_jov", "controles"),
+  "3. 12-18 (completo: + mes-año)"  = ajustar_poisson(datos, "suic_jov", "exp_jov", "completo"),
+  "4. Placebo 19-25 (completo)"     = ajustar_poisson(datos, "suic_adu", "exp_adu", "completo")
+)
+calendarios <- brecha_calendario(datos)
+
+par(mfrow = c(1, 2), mar = c(4.2, 4.0, 3.0, 0.8), las = 1)
+meses_lbl <- c("E", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D")
+
+pre <- datos[datos$anio < 2020, ]
+s_temp <- tasa_mensual_indice(pre[pre$calendario == "temprano", ], "suic_jov", "exp_jov", 1:2)
+s_tard <- tasa_mensual_indice(pre[pre$calendario == "tardio",   ], "suic_jov", "exp_jov", 1:2)
+s_adu  <- tasa_mensual_indice(pre, "suic_adu", "exp_adu", 1:2)
+
+yl1 <- range(c(76, 110, s_temp, s_tard, s_adu))
+plot(1:12, s_temp, type = "n", ylim = c(yl1[1] - 3, yl1[2] + 13), xaxt = "n",
+     xlab = "Mes del año", ylab = "Tasa (enero-febrero = 100)",
+     main = "Calendarios (2017-2019)", cex.main = 0.98, bty = "l")
+rect(5.5, par("usr")[3], 8.5, par("usr")[4], col = "#f2f2f2", border = NA)
+abline(h = 100, col = "#b0b0b0", lty = 3)
+axis(1, at = 1:12, labels = meses_lbl, cex.axis = 0.72, gap.axis = 0)
+lines(1:12, s_adu,  col = "#7f7f7f", lwd = 1.6, lty = 2)
+lines(1:12, s_temp, col = "#c44e52", lwd = 2.1, type = "b", pch = 16, cex = 0.72)
+lines(1:12, s_tard, col = "#2b6cb0", lwd = 2.1, type = "b", pch = 17, cex = 0.72)
+legend("top", ncol = 1,
+       legend = c("12-18 inicio agosto", "12-18 inicio sept.", "19-25 (placebo)"),
+       col = c("#c44e52", "#2b6cb0", "#7f7f7f"),
+       pch = c(16, 17, NA), lty = c(1, 1, 2), lwd = c(2.1, 2.1, 1.6),
+       bty = "n", cex = 0.72)
+
+d20 <- datos[datos$anio == 2020, ]
+r_pres <- tasa_mensual_indice(d20[d20$reapertura == "presencial", ], "suic_jov", "exp_jov", 1:2)
+r_rem  <- tasa_mensual_indice(d20[d20$reapertura == "remoto",     ], "suic_jov", "exp_jov", 1:2)
+r_adu  <- tasa_mensual_indice(d20, "suic_adu", "exp_adu", 1:2)
+
+yl2 <- range(c(68, 114, r_pres, r_rem, r_adu))
+plot(1:12, r_pres, type = "n", ylim = c(yl2[1] - 3, yl2[2] + 18), xaxt = "n",
+     xlab = "Mes de 2020", ylab = "",
+     main = "Cierre y reapertura (2020)", cex.main = 0.98, bty = "l")
+rect(2.5, par("usr")[3], 6.5, par("usr")[4], col = "#f2f2f2", border = NA)
+abline(h = 100, col = "#b0b0b0", lty = 3)
+abline(v = 8.5, col = "#999999", lty = 3)
+axis(1, at = 1:12, labels = meses_lbl, cex.axis = 0.72, gap.axis = 0)
+lines(1:12, r_adu,  col = "#7f7f7f", lwd = 1.6, lty = 2)
+lines(1:12, r_pres, col = "#c44e52", lwd = 2.1, type = "b", pch = 16, cex = 0.72)
+lines(1:12, r_rem,  col = "#2a9d8f", lwd = 2.1, type = "b", pch = 15, cex = 0.72)
+legend("top", ncol = 1,
+       legend = c("12-18 reabre presencial", "12-18 sigue remoto", "19-25 (placebo)"),
+       col = c("#c44e52", "#2a9d8f", "#7f7f7f"),
+       pch = c(16, 15, NA), lty = c(1, 1, 2), lwd = c(2.1, 2.1, 1.6),
+       bty = "n", cex = 0.72)
+
+list(
+  ceros_pct = round(100 * mean(datos$suic_jov == 0), 1),
+  calendarios = round(calendarios, 2),
+  poisson = round(tabla, 3)
+)
+```
+
+```{webr}
+#| exercise: instituto
+#| check: true
+e <- .envir_result
+f_se  <- get0("semi_elasticidad", envir = e)
+f_poi <- get0("ajustar_poisson", envir = e)
+f_cal <- get0("brecha_calendario", envir = e)
+tab   <- get0("tabla", envir = e)
+cal   <- get0("calendarios", envir = e)
+dat   <- get0("datos", envir = e)
+coma  <- function(x, d = 1) format(round(x, d), nsmall = d, decimal.mark = ",")
+eq    <- function(a, b, tol = 1e-5) isTRUE(all.equal(unname(a), unname(b), tolerance = tol))
+
+if (!is.function(f_se)) {
+  list(correct = FALSE, message = "Falta definir la función semi_elasticidad().")
+} else if (!is.function(f_poi)) {
+  list(correct = FALSE, message = "Falta definir la función ajustar_poisson().")
+} else if (!is.function(f_cal)) {
+  list(correct = FALSE, message = "Falta definir la función brecha_calendario().")
+} else {
+  v_pos <- tryCatch(f_se(0.20), error = function(err) err)
+  v_neg <- tryCatch(f_se(-0.20), error = function(err) err)
+  v_0   <- tryCatch(f_se(0), error = function(err) err)
+
+  if (inherits(v_pos, "error") || inherits(v_neg, "error") || !is.numeric(v_pos) || length(v_pos) != 1 || anyNA(c(v_pos, v_neg, v_0))) {
+    list(correct = FALSE, message = "semi_elasticidad(beta) debe devolver un único número finito.")
+  } else if (eq(v_pos, 20) && eq(v_neg, -20)) {
+    list(correct = FALSE, message = "En Poisson usa la fórmula exponencial exacta 100 * (exp(beta) - 1) en lugar de la aproximación lineal 100 * beta.")
+  } else if (eq(v_pos, exp(0.20) - 1)) {
+    list(correct = FALSE, message = "Multiplica exp(beta) - 1 por 100 para expresarlo en porcentaje: 100 * (exp(beta) - 1).")
+  } else if (eq(v_pos, 100 * exp(0.20))) {
+    list(correct = FALSE, message = "Resta 1 antes de multiplicar por 100 para obtener el cambio porcentual: 100 * (exp(beta) - 1).")
+  } else if (!eq(v_pos, 100 * (exp(0.20) - 1)) || !eq(v_neg, 100 * (exp(-0.20) - 1)) || !eq(v_0, 0)) {
+    list(correct = FALSE, message = "Revisa semi_elasticidad(beta): debe devolver 100 * (exp(beta) - 1).")
+  } else {
+    # Prueba unitaria de ajustar_poisson(): exposiciones que varían con inst para detectar la falta de offset
+    set.seed(101)
+    df_p <- expand.grid(mes = 1:4, anio = 2019:2020, zona = 1:6)
+    df_p$anio_mes <- paste0(df_p$anio, "-", sprintf("%02d", df_p$mes))
+    df_p$inst <- runif(nrow(df_p), 0.1, 1.0)
+    df_p$ocio <- runif(nrow(df_p), 0.4, 1.0)
+    df_p$e_test <- exp(0.6 * df_p$inst + rnorm(nrow(df_p), 0, 0.3))
+    df_p$y_test <- rpois(nrow(df_p), lambda = df_p$e_test * exp(2.0 + 0.25 * df_p$inst + 0.2 * df_p$ocio))
+
+    r_poi <- tryCatch(f_poi(df_p, "y_test", "e_test", "completo"), error = function(err) err)
+    fit_ok <- glm(y_test ~ inst + ocio + factor(anio_mes) + factor(zona),
+                  data = df_p, family = poisson(), offset = log(e_test))
+    s_ok <- summary(fit_ok)$coefficients["inst", ]
+    fit_no_off <- glm(y_test ~ inst + ocio + factor(anio_mes) + factor(zona),
+                      data = df_p, family = poisson())
+    b_no_off <- unname(coef(fit_no_off)[["inst"]])
+    fit_lin_off <- glm(y_test ~ inst + ocio + factor(anio_mes) + factor(zona),
+                       data = df_p, family = poisson(), offset = e_test)
+    b_lin_off <- unname(coef(fit_lin_off)[["inst"]])
+    fit_gaus <- glm(y_test ~ inst + ocio + factor(anio_mes) + factor(zona),
+                    data = df_p, family = gaussian(), offset = log(e_test))
+    b_gaus <- unname(coef(fit_gaus)[["inst"]])
+
+    if (inherits(r_poi, "error")) {
+      list(correct = FALSE, message = "ajustar_poisson() da error al ajustarse sobre un panel de prueba.")
+    } else if (!is.numeric(r_poi) || !all(c("beta", "ee", "cambio_pct") %in% names(r_poi)) || anyNA(r_poi[c("beta", "ee", "cambio_pct")])) {
+      list(correct = FALSE, message = "ajustar_poisson() debe devolver un vector numérico con nombres 'beta', 'ee' y 'cambio_pct'.")
+    } else if (eq(r_poi[["beta"]], b_no_off, tol = 1e-3)) {
+      list(correct = FALSE, message = "Falta el offset de exposición en glm(): añade offset = log(e_mod) para modelar tasas y no conteos brutos.")
+    } else if (eq(r_poi[["beta"]], b_lin_off, tol = 1e-3)) {
+      list(correct = FALSE, message = "En un modelo log-lineal de Poisson, el offset debe ir en logaritmo: offset = log(e_mod), no offset = e_mod.")
+    } else if (eq(r_poi[["beta"]], b_gaus, tol = 1e-3)) {
+      list(correct = FALSE, message = "Usa family = poisson() en glm(), no una regresión lineal gaussiana.")
+    } else if (!eq(r_poi[["beta"]], s_ok["Estimate"], tol = 1e-4) || !eq(r_poi[["ee"]], s_ok["Std. Error"], tol = 1e-4)) {
+      list(correct = FALSE, message = "Revisa ajustar_poisson(): usa glm(form, data = datos, family = poisson(), offset = log(e_mod)).")
+    } else if (!is.data.frame(dat)) {
+      list(correct = FALSE, message = "No encuentro el data.frame 'datos' generado por simular_panel().")
+    } else {
+      pre_t <- dat[dat$anio < 2020, ]
+      tm_fn <- function(df) {
+        ts <- tapply(df$suic_jov, df$mes, sum) / tapply(df$exp_jov, df$mes, sum)
+        100 * ts / mean(ts[1:2])
+      }
+      it <- tm_fn(pre_t[pre_t$calendario == "temprano", ])
+      id <- tm_fn(pre_t[pre_t$calendario == "tardio", ])
+      esp_t <- unname(it["8"] - it["6"])
+      esp_d <- unname(id["8"] - id["6"])
+      esp_did <- esp_t - esp_d
+      r_cal <- tryCatch(f_cal(dat), error = function(err) err)
+
+      if (inherits(r_cal, "error")) {
+        list(correct = FALSE, message = "brecha_calendario() da error al calcular los índices de agosto y junio.")
+      } else if (!is.numeric(r_cal) || !all(c("ago_menos_jun_temprano", "ago_menos_jun_tardio", "did_calendario_pp") %in% names(r_cal)) || anyNA(r_cal)) {
+        list(correct = FALSE, message = "brecha_calendario() debe devolver un vector numérico con nombres 'ago_menos_jun_temprano', 'ago_menos_jun_tardio' y 'did_calendario_pp'.")
+      } else if (eq(r_cal[["did_calendario_pp"]], -esp_did, tol = 1e-3)) {
+        list(correct = FALSE, message = "Revisa el signo en brecha_calendario(): resta agosto menos junio (i_temp['8'] - i_temp['6']) y luego temprano menos tardío.")
+      } else if (!eq(r_cal[["ago_menos_jun_temprano"]], esp_t, tol = 1e-3) ||
+                 !eq(r_cal[["ago_menos_jun_tardio"]], esp_d, tol = 1e-3) ||
+                 !eq(r_cal[["did_calendario_pp"]], esp_did, tol = 1e-3)) {
+        list(correct = FALSE, message = "Revisa brecha_calendario(): calcula i_temp['8'] - i_temp['6'], i_tard['8'] - i_tard['6'] y la diferencia entre ambos.")
+      } else if (!is.matrix(tab) || nrow(tab) != 4 || !all(c("beta", "ee", "cambio_pct") %in% colnames(tab))) {
+        list(correct = FALSE, message = "Falta la tabla 'tabla' con las cuatro especificaciones de Poisson.")
+      } else {
+        ep <- get0("efecto_pantallas", envir = e)
+        if (!is.null(ep) && is.numeric(ep) && length(ep) == 1 && ep != 0) {
+          list(
+            correct = TRUE,
+            message = paste0(
+              "Buen experimento con efecto_pantallas = ", coma(ep, 2),
+              ": el estimador simple pasa a ", coma(tab[1, "cambio_pct"]),
+              "%, mientras que el modelo completo con efectos fijos de mes-año resiste en +",
+              coma(tab[3, "cambio_pct"]), "% (placebo 19-25 en ",
+              coma(tab[4, "cambio_pct"]), "%). Devuelve efecto_pantallas <- 0 para el escenario base."
+            )
+          )
+        } else {
+          list(
+            correct = TRUE,
+            message = paste0(
+              "Bien resuelto. En 2017-2019 la brecha agosto-junio entre calendarios es de ",
+              coma(cal[["did_calendario_pp"]]), " puntos. El modelo de Poisson completo estima +",
+              coma(tab[3, "cambio_pct"]), "% para 12-18 años (frente a +",
+              coma(tab[1, "cambio_pct"]), "% sin controles) y ",
+              coma(tab[4, "cambio_pct"]), "% en el placebo de 19-25 años. Prueba ahora el paso 4 con efecto_pantallas <- 0.30."
+            )
+          )
+        }
+      }
+    }
+  }
+}
+```
+
+::: {.hint exercise="instituto"}
+En `semi_elasticidad()`, escribe `100 * (exp(beta) - 1)`. En `ajustar_poisson()`, ajusta `glm(form, data = datos, family = poisson(), offset = log(e_mod))`. En `brecha_calendario()`, usa `unname(i_temp["8"] - i_temp["6"])`, `unname(i_tard["8"] - i_tard["6"])` y la diferencia entre ambos.
+:::
+
+::: {.solution exercise="instituto"}
+`100 * (exp(beta) - 1)` en `semi_elasticidad()`; `glm(form, data = datos, family = poisson(), offset = log(e_mod))` en `ajustar_poisson()`; y `unname(i_temp["8"] - i_temp["6"])`, `unname(i_tard["8"] - i_tard["6"])` y `unname((i_temp["8"] - i_temp["6"]) - (i_tard["8"] - i_tard["6"]))` en `brecha_calendario()`.
+:::
+:::
+
+::::
