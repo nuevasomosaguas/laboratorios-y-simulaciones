@@ -1,0 +1,461 @@
+---
+title: "¿Por qué un modelo con memoria acierta mejor en cada grupo?"
+numero: 97
+nivel: 3
+dificultad: "Avanzado"
+duracion: "40 min"
+lectura: "[McElreath (2020)](https://nuevasomosaguas.github.io/biblioteca.html#mcelreath2020statistical); [Gelman, Hill y Vehtari (2020)](https://nuevasomosaguas.github.io/biblioteca.html#gelman2020regression); [Efron y Hastie (2016)](https://nuevasomosaguas.github.io/biblioteca.html#efron2016computer); Rubin (1981)"
+categories: [estadística, paradojas de agregación]
+description: "Estimar cada estanque por separado sobreajusta los pequeños; promediarlos todos borra sus diferencias reales. Un modelo bayesiano jerárquico aprende cuánta variación existe y decide solo cuánto encoger cada grupo."
+page-layout: full
+# Los bloques {webr} se ejecutan en el navegador: al renderizar no hace falta ni R ni Python.
+engine: markdown
+---
+
+:::: {.laboratorio}
+
+::: {.enunciado}
+Cuando comparas tasas de supervivencia, notas de escuelas o resultados de ensayos repartidos en varios grupos de tamaño desigual, hay dos extremos que suelen fallar. El primero es el **agrupamiento completo** (*complete pooling*): sumar todos los casos y dar a cada grupo la misma tasa global, borrando cualquier diferencia real entre ellos. El segundo es **sin agrupamiento** (*no pooling*): estimar cada grupo por separado (`s / n`), con amnesia total respecto al resto; en los grupos pequeños, el puro azar dispara tasas falsas de 0% o 100%.
+
+En el capítulo 13 de *Statistical Rethinking* (*Models with Memory*), Richard McElreath (2020) muestra la salida bayesiana: un **modelo jerárquico con agrupamiento parcial** (*partial pooling*). En lugar de fijar de antemano cuánto se parecen los grupos, el modelo estima a la vez el parámetro de cada grupo y la distribución poblacional de la que salen todos. Así cada grupo recuerda lo aprendido en los demás: cuanto menor es su muestra, más se encoge hacia la media común; cuanto más datos trae, más pesa su propia evidencia. Y si los grupos resultan muy parecidos o muy distintos entre sí, el propio modelo ajusta la fuerza del encogimiento.
+
+Simulamos `60` estanques de renacuajos de cuatro tamaños (`15` de cada tamaño: `n = 5, 10, 25, 35`), con log-odds reales generados desde $\alpha_j \sim \mathcal{N}(\bar\alpha = 0{,}8,\ \sigma = 0{,}8)$ y supervivientes $S_j \sim \text{Binomial}(n_j,\ \operatorname{logistic}(\alpha_j))$. El modelo bayesiano jerárquico completo es:
+
+$$S_j \mid \alpha_j \sim \text{Binomial}\!\left(n_j,\ \operatorname{plogis}(\alpha_j)\right), \qquad \alpha_j = \bar\alpha + \sigma\,z_j, \qquad z_j \sim \mathcal{N}(0, 1),$$
+
+$$\bar\alpha \sim \mathcal{N}(0,\ 1{,}5^2), \qquad \sigma \sim \text{Exponencial}(1).$$
+
+Escribir $\alpha_j = \bar\alpha + \sigma\,z_j$ con $z_j \sim \mathcal{N}(0, 1)$ es la **parametrización no centrada** que explica McElreath (sección 13.4): desacopla los efectos locales de $\sigma$ y evita que el muestreador de Metropolis se atasque en el *embudo de Neal* cuando $\sigma$ se acerca a cero. Para muestrear el parámetro positivo $\sigma$ sin fronteras, proponemos en escala logarítmica $u = \log\sigma$, lo que exige sumar el término del jacobiano $+u$ a la log-posterior (pues $d\sigma/du = e^u = \sigma$).
+
+El muestreador ejecuta `6.000` iteraciones (`1.000` de calentamiento), actualiza los `60` valores de `z` en bloque vectorizado y luego actualiza `a_bar` y `u = log(sigma)`. Con las `5.000` muestras posteriores calcula la media posterior y el intervalo de credibilidad del 89% de cada estanque, y compara el error cuadrático medio (`RMSE`) frente a la probabilidad real en los tres enfoques.
+
+**Tu tarea.**
+
+1. Completa `log_post_z(z, s, n, a_bar, sigma)`: devuelve el vector de longitud `length(s)` con la log-verosimilitud binomial usando `plogis(a_bar + sigma * z)` más el log-prior normal estándar de `z`.
+2. Completa `log_post_hiper(a_bar, u, z, s, n, sd_prior = 1.5, tasa_prior = 1)`: transforma `sigma <- exp(u)` y devuelve la suma de las log-verosimilitudes de los `60` estanques, más los log-hiperpriors de `a_bar` y `sigma`, más el jacobiano `+ u`.
+3. Ejecuta el bloque y lee las dos tablas (`hiper` y `resumen`) y los dos gráficos. Compara el `RMSE` de los tres métodos por tamaño de estanque, cuánto se encogen los estanques de `n = 5` frente a los de `n = 35`, y si el modelo recupera $\bar\alpha$ y $\sigma$.
+4. Cambia `sigma_real <- 0.8` por `sigma_real <- 0.1` (estanques casi idénticos) y luego por `sigma_real <- 2.0` (estanques muy distintos). ¿Cómo cambian la estimación posterior de `sigma`, el encogimiento y el `RMSE` de los tres métodos? Después devuélvelo a `0.8`.
+
+::: {.callout-note collapse="true"}
+## Qué está pasando
+
+Con `a_bar_real = 0,8` y `sigma_real = 0,8`, el muestreador bayesiano recupera ambos hiperparámetros dentro de sus intervalos de credibilidad del 89%: la media posterior de $\bar\alpha$ es **0,798** (IC 89%: `0,629` a `1,001`, equivalente a una supervivencia típica de `0,690`) y la de $\sigma$ es **0,682** (IC 89%: `0,505` a `0,879`). La cobertura empírica de los intervalos del 89% sobre las `60` probabilidades reales es del **83,3%** (`80,0%` en `n = 5` y `n = 10`, `86,7%` en `n = 25` y `n = 35`).
+
+El agrupamiento parcial vence a los dos extremos en **los cuatro tamaños de estanque** y en el conjunto:
+
+* En **`n = 5`**, estimar cada estanque por separado sufre un sobreajuste fuerte (`RMSE = 0,219`), peor incluso que dar a todos la misma media global (`0,181`). El modelo jerárquico encoge cada tasa una media de **0,126** puntos y rebaja el error a **0,154**.
+* En **`n = 10`**, el agrupamiento completo se estrella (`0,217`), sin agrupamiento da `0,137` y el modelo jerárquico baja a **0,128** (encogimiento medio **0,121**).
+* En **`n = 25`** y **`n = 35`**, las muestras locales ya informan mucho y el modelo afloja el encogimiento a **0,032** y **0,028** (cuatro veces menos que en `n = 5`), logrando el menor error en ambos (`0,083` y **0,073** frente a `0,084` y `0,097` sin agrupamiento).
+* En el **total de los 60 estanques**, el `RMSE` cae de **0,162** (completo) y **0,144** (sin agrupamiento) a **0,114** (parcial).
+
+El panel izquierdo muestra las dos caras del encogimiento en casos extremos. En el estanque `25` (`10` de `10` supervivientes, tasa bruta `1,000`), la probabilidad real era `0,813` y el modelo jerárquico la corrige a **0,818**; en el estanque `16` (`10` de `10`, real `0,904`), la baja a **0,820**. El precio aparece en los grupos diminutos de verdad atípicos: en el estanque `5` (`0` de `5` supervivientes, real `0,192`), el modelo desconfía de cinco observaciones y sube la estimación de `0,000` a **0,443** (IC 89%: `0,230` a `0,650`). El encogimiento minimiza el error esperado del conjunto, aunque pueda quedarse corto en un caso raro con apenas cinco datos.
+
+El paso 4 revela por qué los modelos jerárquicos practican **regularización adaptativa** sin fijar el grado de suavizado a mano:
+
+* Con **`sigma_real = 0,1`** (estanques casi iguales), el modelo aprende $\hat\sigma = \mathbf{0,193}$ (IC 89%: `0,013` a `0,384`), dispara el encogimiento en `n = 5` hasta **0,189** y desploma el `RMSE` total de **0,167** (sin agrupamiento) a **0,030**, casi pegado al **0,026** del agrupamiento completo (cobertura **98,3%**).
+* Con **`sigma_real = 2,0`** (estanques muy heterogéneos), el modelo aprende $\hat\sigma = \mathbf{1,732}$ (IC 89%: `1,373` a `2,110`) y suelta amarras: el encogimiento cae a **0,077** en `n = 5` y a solo **0,011** en `n = 35`. Evita el derrumbe del agrupamiento completo (`RMSE = 0,283`) y aún mejora a sin agrupamiento en todos los tamaños (**0,131** frente a **0,138** en total, cobertura **80,0%**).
+
+La raíz teórica es la paradoja de Stein (James y Stein, 1961; Efron y Morris, 1977): al estimar tres o más medias a la vez, contraer cada grupo hacia una media compartida reduce el error cuadrático conjunto frente a estimarlos por separado. Rubin (1981) y Gelman et al. (2013) convirtieron esa idea en la arquitectura estándar de los ensayos paralelos (las célebres ocho escuelas del SAT) y la regresión multinivel en ciencias sociales (Gelman, Hill y Vehtari, 2020). A diferencia del Bayes empírico puntual de [*El municipio más enfermo de España siempre es pequeño*](../33-municipio-mas-enfermo/), que estima una sola varianza $\hat\tau^2$ por momentos y la da por conocida, aquí propagamos toda la incertidumbre sobre $(\bar\alpha, \sigma)$ mediante el muestreador de Metropolis que también aparece en [*¿Qué sabían los cien médicos?*](../82-que-sabian-los-cien-medicos/).
+
+Efron, B. y Hastie, T. (2016). *Computer Age Statistical Inference: Algorithms, Evidence, and Data Science*. Cambridge: Cambridge University Press. Capítulo 7.
+
+Efron, B. y Morris, C. (1977). Stein's paradox in statistics. *Scientific American*, 236(5), 119–127.
+
+Gelman, A., Carlin, J. B., Stern, H. S., Dunson, D. B., Vehtari, A. y Rubin, D. B. (2013). *Bayesian Data Analysis* (3.ª ed.). Boca Raton, FL: Chapman and Hall/CRC. Capítulo 5.
+
+Gelman, A., Hill, J. y Vehtari, A. (2020). *Regression and Other Stories*. Cambridge: Cambridge University Press.
+
+James, W. y Stein, C. (1961). Estimation with quadratic loss. En *Proceedings of the Fourth Berkeley Symposium on Mathematical Statistics and Probability* (vol. 1, pp. 361–379). Berkeley, CA: University of California Press.
+
+McElreath, R. (2020). *Statistical Rethinking: A Bayesian Course with Examples in R and Stan* (2.ª ed.). Boca Raton, FL: Chapman and Hall/CRC. Capítulo 13.
+
+Rubin, D. B. (1981). Estimation in parallel randomized experiments. *Journal of Educational Statistics*, 6(4), 377–401.
+:::
+:::
+
+::: {.ejercicio}
+```{webr}
+#| exercise: jerarquico
+#| caption: "Tu código"
+set.seed(2020)
+
+ni <- rep(c(5L, 10L, 25L, 35L), each = 15L)
+J <- length(ni)
+a_bar_real <- 0.8
+sigma_real <- 0.8
+a_real <- rnorm(J, a_bar_real, sigma_real)
+p_real <- plogis(a_real)
+si <- rbinom(J, size = ni, prob = p_real)
+
+# 1. Vector de log-posteriores para cada z_j dado (a_bar, sigma):
+#    log-verosimilitud binomial con prob = plogis(a_bar + sigma * z) + log-prior N(0, 1)
+log_post_z <- function(z, s, n, a_bar, sigma) {
+  ______
+}
+
+# 2. Log-posterior conjunta de los hiperparámetros (a_bar, u = log(sigma)) dado z:
+#    suma de log-verosimilitudes + hiperprior N(0, sd_prior) + hiperprior Exp(tasa_prior) + jacobiano u
+log_post_hiper <- function(a_bar, u, z, s, n, sd_prior = 1.5, tasa_prior = 1) {
+  sigma <- exp(u)
+  ______
+}
+
+ajustar_jerarquico <- function(s, n, iter = 6000L, burn = 1000L) {
+  J <- length(s)
+  a_bar <- qlogis((sum(s) + 0.5) / (sum(n) + 1))
+  u <- log(0.6)
+  z <- rep(0, J)
+
+  guardar <- iter - burn
+  out_alpha <- matrix(0, nrow = guardar, ncol = J)
+  out_abar  <- numeric(guardar)
+  out_sigma <- numeric(guardar)
+
+  for (t in seq_len(iter)) {
+    sigma <- exp(u)
+
+    z_prop <- z + rnorm(J, 0, 0.85)
+    ac <- log(runif(J)) < log_post_z(z_prop, s, n, a_bar, sigma) -
+                          log_post_z(z,      s, n, a_bar, sigma)
+    z[ac] <- z_prop[ac]
+
+    a_prop <- a_bar + rnorm(1, 0, 0.22)
+    if (log(runif(1)) < log_post_hiper(a_prop, u, z, s, n) -
+                        log_post_hiper(a_bar,  u, z, s, n)) {
+      a_bar <- a_prop
+    }
+
+    u_prop <- u + rnorm(1, 0, 0.28)
+    if (log(runif(1)) < log_post_hiper(a_bar, u_prop, z, s, n) -
+                        log_post_hiper(a_bar, u,      z, s, n)) {
+      u <- u_prop
+    }
+
+    if (t > burn) {
+      k <- t - burn
+      out_alpha[k, ] <- a_bar + exp(u) * z
+      out_abar[k]    <- a_bar
+      out_sigma[k]   <- exp(u)
+    }
+  }
+  list(alpha = out_alpha, a_bar = out_abar, sigma = out_sigma)
+}
+
+post <- ajustar_jerarquico(si, ni)
+
+p_post     <- plogis(post$alpha)
+p_parcial  <- colMeans(p_post)
+p_sin      <- si / ni
+p_completo <- rep(sum(si) / sum(ni), J)
+ic_lo      <- apply(p_post, 2, quantile, probs = 0.055)
+ic_hi      <- apply(p_post, 2, quantile, probs = 0.945)
+
+resumen <- do.call(rbind, lapply(c(5L, 10L, 25L, 35L), function(tam) {
+  idx <- ni == tam
+  c(rmse_comp = sqrt(mean((p_completo[idx] - p_real[idx])^2)),
+    rmse_sin  = sqrt(mean((p_sin[idx]      - p_real[idx])^2)),
+    rmse_parc = sqrt(mean((p_parcial[idx]  - p_real[idx])^2)),
+    encog     = mean(abs(p_sin[idx] - p_parcial[idx])),
+    cob_89    = mean(p_real[idx] >= ic_lo[idx] & p_real[idx] <= ic_hi[idx]))
+}))
+resumen <- rbind(resumen, Total = c(
+  rmse_comp = sqrt(mean((p_completo - p_real)^2)),
+  rmse_sin  = sqrt(mean((p_sin      - p_real)^2)),
+  rmse_parc = sqrt(mean((p_parcial  - p_real)^2)),
+  encog     = mean(abs(p_sin - p_parcial)),
+  cob_89    = mean(p_real >= ic_lo & p_real <= ic_hi)
+))
+rownames(resumen)[1:4] <- paste0("n = ", c(5, 10, 25, 35))
+
+hiper <- rbind(
+  a_bar = c(real = a_bar_real, media = mean(post$a_bar),
+            ic_lo = unname(quantile(post$a_bar, 0.055)),
+            ic_hi = unname(quantile(post$a_bar, 0.945))),
+  sigma = c(real = sigma_real, media = mean(post$sigma),
+            ic_lo = unname(quantile(post$sigma, 0.055)),
+            ic_hi = unname(quantile(post$sigma, 0.945)))
+)
+
+par(mfrow = c(1, 2), mar = c(4.5, 4.2, 3.0, 1.0))
+
+plot(seq_len(J), p_sin, pch = 19, col = "#2980b9", cex = 0.85,
+     ylim = c(0, 1.08), xlab = "Estanque (agrupados por tamaño)",
+     ylab = "Probabilidad de supervivencia",
+     main = "Encogimiento parcial según el tamaño", cex.main = 1.0)
+segments(seq_len(J), p_sin, seq_len(J), p_parcial, col = "grey65", lwd = 1.1)
+points(seq_len(J), p_parcial, pch = 21, bg = "white", col = "#1e8449", lwd = 1.4, cex = 0.9)
+abline(h = plogis(mean(post$a_bar)), lty = 2, col = "grey35")
+abline(v = c(15.5, 30.5, 45.5), lty = 3, col = "grey60")
+text(c(8, 23, 38, 53), 1.05, c("n = 5", "n = 10", "n = 25", "n = 35"), cex = 0.78, col = "grey30")
+legend("bottomright", c("Sin agrupamiento (s/n)", "Parcial (jerárquico)", "Media global posterior"),
+       pch = c(19, 21, NA), pt.bg = c(NA, "white", NA), lty = c(NA, NA, 2),
+       col = c("#2980b9", "#1e8449", "grey35"), bty = "n", cex = 0.72)
+
+mat_err <- rbind(
+  "Completo"         = resumen[, "rmse_comp"],
+  "Sin agrupamiento" = resumen[, "rmse_sin"],
+  "Parcial (Bayes)"  = resumen[, "rmse_parc"]
+)
+tope <- max(mat_err) * 1.28
+barplot(mat_err, beside = TRUE, col = c("#95a5a6", "#2980b9", "#1e8449"), border = NA,
+        ylim = c(0, tope), ylab = "Error cuadrático medio (RMSE)",
+        main = "Error frente a la probabilidad real", cex.main = 1.0, cex.names = 0.80)
+legend("topright", rownames(mat_err),
+       fill = c("#95a5a6", "#2980b9", "#1e8449"), border = NA, bty = "n", cex = 0.74)
+
+list(hiper = round(hiper, 3), resumen = round(resumen, 3))
+```
+
+```{webr}
+#| exercise: jerarquico
+#| solution: true
+set.seed(2020)
+
+ni <- rep(c(5L, 10L, 25L, 35L), each = 15L)
+J <- length(ni)
+a_bar_real <- 0.8
+sigma_real <- 0.8
+a_real <- rnorm(J, a_bar_real, sigma_real)
+p_real <- plogis(a_real)
+si <- rbinom(J, size = ni, prob = p_real)
+
+log_post_z <- function(z, s, n, a_bar, sigma) {
+  dbinom(s, size = n, prob = plogis(a_bar + sigma * z), log = TRUE) +
+    dnorm(z, mean = 0, sd = 1, log = TRUE)
+}
+
+log_post_hiper <- function(a_bar, u, z, s, n, sd_prior = 1.5, tasa_prior = 1) {
+  sigma <- exp(u)
+  sum(dbinom(s, size = n, prob = plogis(a_bar + sigma * z), log = TRUE)) +
+    dnorm(a_bar, mean = 0, sd = sd_prior, log = TRUE) +
+    dexp(sigma, rate = tasa_prior, log = TRUE) + u
+}
+
+ajustar_jerarquico <- function(s, n, iter = 6000L, burn = 1000L) {
+  J <- length(s)
+  a_bar <- qlogis((sum(s) + 0.5) / (sum(n) + 1))
+  u <- log(0.6)
+  z <- rep(0, J)
+
+  guardar <- iter - burn
+  out_alpha <- matrix(0, nrow = guardar, ncol = J)
+  out_abar  <- numeric(guardar)
+  out_sigma <- numeric(guardar)
+
+  for (t in seq_len(iter)) {
+    sigma <- exp(u)
+
+    z_prop <- z + rnorm(J, 0, 0.85)
+    ac <- log(runif(J)) < log_post_z(z_prop, s, n, a_bar, sigma) -
+                          log_post_z(z,      s, n, a_bar, sigma)
+    z[ac] <- z_prop[ac]
+
+    a_prop <- a_bar + rnorm(1, 0, 0.22)
+    if (log(runif(1)) < log_post_hiper(a_prop, u, z, s, n) -
+                        log_post_hiper(a_bar,  u, z, s, n)) {
+      a_bar <- a_prop
+    }
+
+    u_prop <- u + rnorm(1, 0, 0.28)
+    if (log(runif(1)) < log_post_hiper(a_bar, u_prop, z, s, n) -
+                        log_post_hiper(a_bar, u,      z, s, n)) {
+      u <- u_prop
+    }
+
+    if (t > burn) {
+      k <- t - burn
+      out_alpha[k, ] <- a_bar + exp(u) * z
+      out_abar[k]    <- a_bar
+      out_sigma[k]   <- exp(u)
+    }
+  }
+  list(alpha = out_alpha, a_bar = out_abar, sigma = out_sigma)
+}
+
+post <- ajustar_jerarquico(si, ni)
+
+p_post     <- plogis(post$alpha)
+p_parcial  <- colMeans(p_post)
+p_sin      <- si / ni
+p_completo <- rep(sum(si) / sum(ni), J)
+ic_lo      <- apply(p_post, 2, quantile, probs = 0.055)
+ic_hi      <- apply(p_post, 2, quantile, probs = 0.945)
+
+resumen <- do.call(rbind, lapply(c(5L, 10L, 25L, 35L), function(tam) {
+  idx <- ni == tam
+  c(rmse_comp = sqrt(mean((p_completo[idx] - p_real[idx])^2)),
+    rmse_sin  = sqrt(mean((p_sin[idx]      - p_real[idx])^2)),
+    rmse_parc = sqrt(mean((p_parcial[idx]  - p_real[idx])^2)),
+    encog     = mean(abs(p_sin[idx] - p_parcial[idx])),
+    cob_89    = mean(p_real[idx] >= ic_lo[idx] & p_real[idx] <= ic_hi[idx]))
+}))
+resumen <- rbind(resumen, Total = c(
+  rmse_comp = sqrt(mean((p_completo - p_real)^2)),
+  rmse_sin  = sqrt(mean((p_sin      - p_real)^2)),
+  rmse_parc = sqrt(mean((p_parcial  - p_real)^2)),
+  encog     = mean(abs(p_sin - p_parcial)),
+  cob_89    = mean(p_real >= ic_lo & p_real <= ic_hi)
+))
+rownames(resumen)[1:4] <- paste0("n = ", c(5, 10, 25, 35))
+
+hiper <- rbind(
+  a_bar = c(real = a_bar_real, media = mean(post$a_bar),
+            ic_lo = unname(quantile(post$a_bar, 0.055)),
+            ic_hi = unname(quantile(post$a_bar, 0.945))),
+  sigma = c(real = sigma_real, media = mean(post$sigma),
+            ic_lo = unname(quantile(post$sigma, 0.055)),
+            ic_hi = unname(quantile(post$sigma, 0.945)))
+)
+
+par(mfrow = c(1, 2), mar = c(4.5, 4.2, 3.0, 1.0))
+
+plot(seq_len(J), p_sin, pch = 19, col = "#2980b9", cex = 0.85,
+     ylim = c(0, 1.08), xlab = "Estanque (agrupados por tamaño)",
+     ylab = "Probabilidad de supervivencia",
+     main = "Encogimiento parcial según el tamaño", cex.main = 1.0)
+segments(seq_len(J), p_sin, seq_len(J), p_parcial, col = "grey65", lwd = 1.1)
+points(seq_len(J), p_parcial, pch = 21, bg = "white", col = "#1e8449", lwd = 1.4, cex = 0.9)
+abline(h = plogis(mean(post$a_bar)), lty = 2, col = "grey35")
+abline(v = c(15.5, 30.5, 45.5), lty = 3, col = "grey60")
+text(c(8, 23, 38, 53), 1.05, c("n = 5", "n = 10", "n = 25", "n = 35"), cex = 0.78, col = "grey30")
+legend("bottomright", c("Sin agrupamiento (s/n)", "Parcial (jerárquico)", "Media global posterior"),
+       pch = c(19, 21, NA), pt.bg = c(NA, "white", NA), lty = c(NA, NA, 2),
+       col = c("#2980b9", "#1e8449", "grey35"), bty = "n", cex = 0.72)
+
+mat_err <- rbind(
+  "Completo"         = resumen[, "rmse_comp"],
+  "Sin agrupamiento" = resumen[, "rmse_sin"],
+  "Parcial (Bayes)"  = resumen[, "rmse_parc"]
+)
+tope <- max(mat_err) * 1.28
+barplot(mat_err, beside = TRUE, col = c("#95a5a6", "#2980b9", "#1e8449"), border = NA,
+        ylim = c(0, tope), ylab = "Error cuadrático medio (RMSE)",
+        main = "Error frente a la probabilidad real", cex.main = 1.0, cex.names = 0.80)
+legend("topright", rownames(mat_err),
+       fill = c("#95a5a6", "#2980b9", "#1e8449"), border = NA, bty = "n", cex = 0.74)
+
+list(hiper = round(hiper, 3), resumen = round(resumen, 3))
+```
+
+```{webr}
+#| exercise: jerarquico
+#| check: true
+e <- .envir_result
+f_z   <- get0("log_post_z", envir = e)
+f_hip <- get0("log_post_hiper", envir = e)
+res   <- get0("resumen", envir = e)
+hip   <- get0("hiper", envir = e)
+coma  <- function(x, d = 3) format(round(x, d), nsmall = d, decimal.mark = ",")
+eq    <- function(a, b) isTRUE(all.equal(unname(a), unname(b), tolerance = 1e-7))
+eq_c  <- function(a, b) {
+  is.numeric(a) && length(a) == length(b) && all(is.finite(a)) &&
+    max(abs((a - b) - mean(a - b))) < 1e-7
+}
+
+zt <- c(-1.2, 0.3, 1.5)
+st <- c(1L, 7L, 22L)
+nt <- c(5L, 10L, 25L)
+ab <- 0.8
+sg <- 0.7
+ut <- log(sg)
+
+esp_z1 <- dbinom(st, nt, plogis(ab + sg * zt), log = TRUE) + dnorm(zt, 0, 1, log = TRUE)
+esp_z2 <- dbinom(st, nt, plogis(ab + sg * (zt + 0.4)), log = TRUE) + dnorm(zt + 0.4, 0, 1, log = TRUE)
+esp_dz <- esp_z2 - esp_z1
+
+esp_h <- function(a_b, u_v) {
+  s_v <- exp(u_v)
+  sum(dbinom(st, nt, plogis(a_b + s_v * zt), log = TRUE)) +
+    dnorm(a_b, 0, 1.5, log = TRUE) + dexp(s_v, 1, log = TRUE) + u_v
+}
+
+if (!is.function(f_z) || !is.function(f_hip)) {
+  list(correct = FALSE, message = "No encuentro log_post_z() o log_post_hiper() en tu código.")
+} else {
+  rz1 <- tryCatch(suppressWarnings(f_z(zt, st, nt, ab, sg)), error = function(err) NULL)
+  rz2 <- tryCatch(suppressWarnings(f_z(zt + 0.4, st, nt, ab, sg)), error = function(err) NULL)
+
+  if (!is.numeric(rz1) || length(rz1) != 3L || any(!is.finite(rz1)) ||
+      !is.numeric(rz2) || length(rz2) != 3L || any(!is.finite(rz2))) {
+    if (is.numeric(rz1) && length(rz1) == 1L && is.finite(rz1)) {
+      list(correct = FALSE, message = "log_post_z() debe devolver un vector con un valor por estanque (sin `sum()`), para aceptar cada z_j por separado.")
+    } else {
+      list(correct = FALSE, message = "log_post_z() debe devolver un vector numérico finito de longitud length(s). Revisa que transformas `a_bar + sigma * z` con `plogis()` y usas `log = TRUE`.")
+    }
+  } else if (eq_c(rz2 - rz1, dbinom(st, nt, plogis(ab + sg * (zt + 0.4)), log = TRUE) -
+                             dbinom(st, nt, plogis(ab + sg * zt), log = TRUE))) {
+    list(correct = FALSE, message = "En log_post_z(), falta sumar el log-prior normal estándar `dnorm(z, 0, 1, log = TRUE)`.")
+  } else if (eq(rz1, dbinom(st, nt, plogis(ab + sg * zt), log = FALSE) + dnorm(zt, 0, 1, log = FALSE)) ||
+             eq(rz1, dbinom(st, nt, plogis(ab + sg * zt), log = FALSE) * dnorm(zt, 0, 1, log = FALSE)) ||
+             eq(rz1, dbinom(st, nt, plogis(ab + sg * zt), log = TRUE) + dnorm(zt, 0, 1, log = FALSE))) {
+    list(correct = FALSE, message = "Trabaja en escala logarítmica en ambos términos (`log = TRUE` en `dbinom()` y en `dnorm()`).")
+  } else if (eq_c(rz2 - rz1, dbinom(st, nt, plogis(ab + (zt + 0.4)), log = TRUE) + dnorm(zt + 0.4, 0, 1, log = TRUE) -
+                            (dbinom(st, nt, plogis(ab + zt), log = TRUE) + dnorm(zt, 0, 1, log = TRUE)))) {
+    list(correct = FALSE, message = "En log_post_z(), falta multiplicar `z` por `sigma` en `plogis(a_bar + sigma * z)`.")
+  } else if (eq_c(rz2 - rz1, dbinom(st, nt, plogis(ab + sg * (zt + 0.4)), log = TRUE) + dnorm(zt + 0.4, ab, sg, log = TRUE) -
+                            (dbinom(st, nt, plogis(ab + sg * zt), log = TRUE) + dnorm(zt, ab, sg, log = TRUE)))) {
+    list(correct = FALSE, message = "En la parametrización no centrada (`alpha = a_bar + sigma * z`), el prior sobre `z` es normal estándar `dnorm(z, 0, 1, log = TRUE)`, no `N(a_bar, sigma)`.")
+  } else if (!eq(rz2 - rz1, esp_dz)) {
+    list(correct = FALSE, message = "Revisa log_post_z(): suma `dbinom(s, size = n, prob = plogis(a_bar + sigma * z), log = TRUE)` y `dnorm(z, 0, 1, log = TRUE)`.")
+  } else {
+    h0 <- tryCatch(suppressWarnings(f_hip(ab, ut, zt, st, nt)), error = function(err) NULL)
+    ha <- tryCatch(suppressWarnings(f_hip(ab + 0.5, ut, zt, st, nt)), error = function(err) NULL)
+    hu <- tryCatch(suppressWarnings(f_hip(ab, ut + 0.4, zt, st, nt)), error = function(err) NULL)
+
+    if (!is.numeric(h0) || length(h0) != 1L || !is.finite(h0) ||
+        !is.numeric(ha) || length(ha) != 1L || !is.finite(ha) ||
+        !is.numeric(hu) || length(hu) != 1L || !is.finite(hu)) {
+      if (is.numeric(h0) && length(h0) == 3L) {
+        list(correct = FALSE, message = "log_post_hiper() debe devolver un único escalar: suma las log-verosimilitudes con `sum(...)`.")
+      } else {
+        list(correct = FALSE, message = "log_post_hiper() debe devolver un único número finito. Revisa `sigma <- exp(u)`, `sum(...)` y `log = TRUE`.")
+      }
+    } else {
+      da_esp <- esp_h(ab + 0.5, ut) - esp_h(ab, ut)
+      du_esp <- esp_h(ab, ut + 0.4) - esp_h(ab, ut)
+      da_obs <- ha - h0
+      du_obs <- hu - h0
+
+      if (eq(da_obs, da_esp) && eq(du_obs, du_esp - 0.4)) {
+        list(correct = FALSE, message = "En log_post_hiper(), falta sumar el jacobiano `+ u` del cambio de variable `sigma = exp(u)`.")
+      } else if (eq(da_obs, da_esp) && eq(du_obs, du_esp - 0.8)) {
+        list(correct = FALSE, message = "El jacobiano de `sigma = exp(u)` se suma (`+ u`), no se resta (`- u`).")
+      } else if (eq(da_obs, da_esp) && eq(du_obs, du_esp - (dexp(exp(ut + 0.4), 1, log = TRUE) - dexp(sg, 1, log = TRUE)))) {
+        list(correct = FALSE, message = "En log_post_hiper(), falta el hiperprior exponencial `dexp(sigma, rate = tasa_prior, log = TRUE)`.")
+      } else if (eq(du_obs, du_esp) && eq(da_obs, da_esp - (dnorm(ab + 0.5, 0, 1.5, log = TRUE) - dnorm(ab, 0, 1.5, log = TRUE)))) {
+        list(correct = FALSE, message = "En log_post_hiper(), falta el hiperprior normal `dnorm(a_bar, mean = 0, sd = sd_prior, log = TRUE)`.")
+      } else if (eq(da_obs, dnorm(ab + 0.5, 0, 1.5, log = TRUE) - dnorm(ab, 0, 1.5, log = TRUE))) {
+        list(correct = FALSE, message = "En log_post_hiper(), falta la suma de log-verosimilitudes de los estanques `sum(dbinom(...))`.")
+      } else if (!eq(da_obs, da_esp) || !eq(du_obs, du_esp)) {
+        list(correct = FALSE, message = "Revisa log_post_hiper(): suma `sum(dbinom(s, n, plogis(a_bar + sigma * z), log = TRUE))`, los hiperpriors de `a_bar` y `sigma`, y el jacobiano `+ u`.")
+      } else if (!is.matrix(res) || nrow(res) != 5L || !is.matrix(hip) || nrow(hip) != 2L) {
+        list(correct = FALSE, message = "El código debe construir las tablas `hiper` y `resumen` completas.")
+      } else {
+        list(
+          correct = TRUE,
+          message = paste0(
+            "¡Correcto! La posterior estima a_bar = ", coma(hip["a_bar", "media"]),
+            " y sigma = ", coma(hip["sigma", "media"]),
+            ". El RMSE total cae de ", coma(res["Total", "rmse_comp"]),
+            " (completo) y ", coma(res["Total", "rmse_sin"]),
+            " (sin agrupamiento) a ", coma(res["Total", "rmse_parc"]),
+            " (parcial), con encogimiento ", coma(res["n = 5", "encog"]),
+            " en n = 5 frente a ", coma(res["n = 35", "encog"]), " en n = 35."
+          )
+        )
+      }
+    }
+  }
+}
+```
+
+::: {.hint exercise="jerarquico"}
+En `log_post_z()`, combina `dbinom(s, size = n, prob = plogis(a_bar + sigma * z), log = TRUE)` y `dnorm(z, mean = 0, sd = 1, log = TRUE)` sin `sum()`. En `log_post_hiper()`, usa `sum(...)` sobre `dbinom(...)` para acumular los `60` estanques y suma `dnorm(a_bar, mean = 0, sd = sd_prior, log = TRUE)`, `dexp(sigma, rate = tasa_prior, log = TRUE)` y el jacobiano `+ u`.
+:::
+
+::: {.solution exercise="jerarquico"}
+`dbinom(s, size = n, prob = plogis(a_bar + sigma * z), log = TRUE) + dnorm(z, mean = 0, sd = 1, log = TRUE)` en `log_post_z()`, y `sum(dbinom(s, size = n, prob = plogis(a_bar + sigma * z), log = TRUE)) + dnorm(a_bar, mean = 0, sd = sd_prior, log = TRUE) + dexp(sigma, rate = tasa_prior, log = TRUE) + u` en `log_post_hiper()`.
+:::
+:::
+
+::::
