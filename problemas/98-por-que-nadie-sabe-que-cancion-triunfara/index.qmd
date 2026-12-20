@@ -1,0 +1,388 @@
+---
+title: "¿Por qué nadie sabe qué canción triunfará?"
+numero: 98
+nivel: 2
+dificultad: "Intermedio"
+duracion: "30 min"
+lectura: "[Salganik, Dodds y Watts (2006)](https://nuevasomosaguas.github.io/biblioteca.html#salganik2006experimental); [Watts (2011)](https://nuevasomosaguas.github.io/biblioteca.html#salganik2006experimental); [Salganik (2018)](https://nuevasomosaguas.github.io/biblioteca.html#salganik2018bit); Salganik y Watts (2008); Krumme et al. (2012)"
+categories: [modelos de agentes, efectos de segundo orden, desigualdad]
+description: "Con las mismas 48 canciones desconocidas, ocho mundos paralelos producen éxitos distintos en cuanto la gente ve qué descargan los demás. La influencia social dispara a la vez la desigualdad y la imprevisibilidad, aunque la calidad sigue acotando los extremos."
+page-layout: full
+# Los bloques {webr} se ejecutan en el navegador: al renderizar no hace falta ni R ni Python.
+engine: markdown
+---
+
+:::: {.laboratorio}
+
+::: {.enunciado}
+Cuando una canción, un libro o una serie arrasan, resulta fácil explicar después por qué tenían algo especial. El problema es que casi nadie acierta antes del estreno. Para separar calidad e influencia social, Matthew Salganik, Peter Dodds y Duncan Watts (2006) montaron el *Music Lab*: un mercado musical en línea por el que pasaron **14.341** participantes ante las mismas **48** canciones desconocidas de grupos sin discográfica.
+
+El truco del experimento fue crear **ocho mundos paralelos** que nunca se comunicaban entre sí. Un grupo de control veía solo los títulos, sin saber qué habían elegido los demás (**condición independiente**). Los participantes de los otros ocho mundos sí veían cuántas veces se había descargado cada canción: en el **Experimento 1** en una cuadrícula aleatoria con contadores, y en el **Experimento 2** en una sola columna ordenada de la más a la menos descargada. Dos años después, Salganik y Watts (2008) añadieron una prueba más: **invirtieron a mano la lista** al empezar para poner las peores canciones arriba y comprobar si la popularidad falsa se cumplía sola.
+
+Al analizar los clics del *Music Lab*, Krumme et al. (2012) vieron que cada visitante decide en **dos pasos**:
+
+1. **Escucha (atención social):** elige qué canción escuchar con probabilidad proporcional a $(d_i + 1)^s$, donde $d_i$ son las descargas visibles de la canción $i$ y $s \ge 0$ mide la fuerza de la influencia social (`s = 0` es elección uniforme al azar; `s = 1`, refuerzo lineal).
+2. **Descarga (calidad intrínseca):** tras oír la canción $i$, la descarga con probabilidad $q_i$ (su calidad real), sin mirar lo que hicieran los demás.
+
+El código simula `W = 8` mundos paralelos de `2.500` escuchas sobre `S = 48` canciones ordenadas de peor a mejor calidad (`q` entre `0,10` y `0,46`). Mide la concentración de mercado con el índice de Gini (`gini()`) y la **imprevisibilidad** $U$ definida por Salganik, Dodds y Watts (2006): la diferencia absoluta media de cuota de mercado entre todos los pares de mundos, promediada sobre las `48` canciones:
+
+$$u_i = \frac{1}{\binom{W}{2}} \sum_{1 \le j < k \le W} |m_{i,j} - m_{i,k}|, \qquad U = \frac{1}{S} \sum_{i=1}^S u_i.$$
+
+Además de barrer `s` de `0` a `1,25`, compara cuatro regímenes: independiente (`s = 0`), influencia moderada (`s = 0,5`), influencia fuerte (`s_fuerte = 1,0`) y una **lista invertida** donde la peor canción arranca con `10` descargas falsas y la mejor con `0`.
+
+**Tu tarea.**
+
+1. Completa `prob_escucha(descargas, s)`: calcula los pesos `(descargas + 1)^s` y divídelos por su suma para devolver un vector de probabilidades que sume `1`.
+2. Completa `imprevisibilidad(M)`: dada la matriz `M` (`S` filas de canciones por `W` columnas de mundos), calcula para cada fila la media de $|m_{i,j} - m_{i,k}|$ sobre todos los pares de mundos y devuelve la media sobre las `S` canciones.
+3. Ejecuta el bloque y lee las tablas `resumen` y `barrido` y los dos gráficos. Compara cómo se mueven `gini`, `imprev_U`, `cor_calid`, `cuota_top1` y los puestos de la mejor y la peor canción al pasar de `s = 0` a `s = 1,0` y a `4. Lista invertida`.
+4. Cambia `s_fuerte <- 1.0` por `s_fuerte <- 0.25` (influencia débil) y luego por `s_fuerte <- 1.4` (influencia superlineal). ¿Qué les ocurre a `cuota_top1`, `cor_calid` y a `4. Lista invertida` en cada caso? Después devuélvelo a `1.0`.
+
+::: {.callout-note collapse="true"}
+## Qué está pasando
+
+Aunque cada oyente descarga solo según la calidad real de lo que oye, dejar que la popularidad ajena dirija **qué se escucha** transforma por completo el mercado:
+
+* **`1. Independiente (s = 0)`:** todas las canciones reciben la misma atención y la cuota refleja su calidad (`cor_calid = 0,798`). La desigualdad es moderada (**Gini = 0,249**), la imprevisibilidad mínima (**U = 0,0060**, es decir, `0,60` puntos porcentuales de diferencia media entre mundos) y el número 1 se lleva apenas un **4,7%** de las descargas. La mejor canción acaba de media en el puesto **3,8** y la peor en el **43,7**.
+* **`2. Influencia moderada (s = 0,5)`:** ver los contadores sin ordenar la lista ya sube el Gini a **0,389** (+56%), casi dobla la imprevisibilidad hasta **U = 0,0110** y eleva la cuota del líder al **7,2%**, mientras la correlación calidad-éxito baja a **0,740**.
+* **`3. Influencia fuerte (s = 1,0)`:** el Gini salta a **0,669** (más de dos veces y media el mercado independiente) y la imprevisibilidad casi se cuadruplica (**U = 0,0220**). El líder acapara el **17,5%** de las descargas y en ocho mundos salen **6 ganadores distintos**. Aun así, la calidad sigue acotando los extremos: la mejor canción queda de media en el puesto **5,2** (gana en dos mundos, aunque en uno cae al 14.º) y la peor en el **42,4** (nunca pasa del 29.º).
+* **`4. Lista invertida (s = 1,0)`:** sembrar una ventaja falsa en orden inverso hunde la correlación con la calidad hasta **0,040**. La peor canción, pese a salir primera, se desploma al puesto **41,0** porque quienes la oyen casi nunca la descargan. La mejor canción, enterrada al fondo sin visibilidad, queda atrapada en el puesto **30,6** de media: en un mundo remonta hasta el 1.º y en otro hasta el 3.º, pero en tres mundos queda entre el 46.º y el 48.º. Como calidad y visibilidad empujan en sentidos opuestos, el mercado resulta más plano (**Gini = 0,332**, **8** ganadores distintos) y más imprevisible de lo que su Gini sugeriría (`U = 0,0132`).
+
+El `barrido` de `s = 0` a `1,25` dibuja la diagonal ascendente del panel derecho: el Gini sube de **0,249** a **0,813**, la imprevisibilidad de **0,0060** a **0,0296** y la correlación con la calidad cae de **0,798** a **0,569**.
+
+El paso 4 muestra dónde se vuelve irreversible la ventaja acumulativa:
+
+* Con **`s_fuerte = 0,25`**, el mercado apenas se aparta del independiente (`Gini = 0,314`, `U = 0,0076`, `cor_calid = 0,800`), y la **lista invertida** casi se corrige sola (`cor_calid = 0,750`, la mejor canción remonta hasta el puesto **2,7** y la peor cae al **47,2**).
+* Con **`s_fuerte = 1,4`**, el refuerzo superlineal convierte el mercado en un *ganador se lo lleva casi todo*: el Gini sube a **0,902**, el líder acapara el **66,2%** de las descargas y la correlación con la calidad cae a **0,387** (`puesto_top = 13,2`). En la **lista invertida**, la trampa inicial vence a la calidad y deja una correlación **negativa** (**−0,408**, con la mejor canción hundida en el puesto **38,6**).
+
+Es la advertencia que Duncan Watts (2011) sacó del *Music Lab* contra las explicaciones a posteriori: cuando el éxito se alimenta de sí mismo, un mismo catálogo y una misma audiencia producen ganadores distintos cada vez que rebobinas la historia. Salganik y Watts (2008) observaron esa misma asimetría al invertir su mercado real: las canciones buenas fueron recuperando terreno mientras las malas caían, pero casi ninguna mala quedó tan mal ni ninguna buena tan bien como en un mercado limpio. El mecanismo enlaza con las cascadas de información de [*¿Qué sabían los cien médicos?*](../82-que-sabian-los-cien-medicos/) y las profecías autocumplidas de [*Profecías que se cumplen, un poco*](../54-profecias-que-se-cumplen/).
+
+Krumme, C., Cebrian, M., Pickard, G. y Pentland, A. (2012). Quantifying social influence in an online cultural market. *PLoS ONE*, 7(5), e33785.
+
+Salganik, M. J. (2018). *Bit by Bit: Social Research in the Digital Age*. Princeton, NJ: Princeton University Press.
+
+Salganik, M. J., Dodds, P. S. y Watts, D. J. (2006). Experimental study of inequality and unpredictability in an artificial cultural market. *Science*, 311(5762), 854–856.
+
+Salganik, M. J. y Watts, D. J. (2008). Leading the herd astray: An experimental study of self-fulfilling prophecies in an artificial cultural market. *Social Psychology Quarterly*, 71(4), 338–355.
+
+Watts, D. J. (2011). *Everything Is Obvious: Once You Know the Answer*. New York: Crown Business.
+:::
+:::
+
+::: {.ejercicio}
+```{webr}
+#| exercise: musiclab
+#| caption: "Tu código"
+set.seed(2006)
+
+S <- 48L
+W <- 8L
+escuchas <- 2500L
+s_fuerte <- 1.0
+
+# Calidad intrínseca de las 48 canciones (probabilidad de descarga tras escuchar), de peor a mejor
+calidad <- sort(qbeta(ppoints(S), 5, 15))
+
+gini <- function(x) {
+  x <- sort(x)
+  n <- length(x)
+  if (sum(x) == 0) return(0)
+  sum((2 * seq_len(n) - n - 1) * x) / (n * sum(x))
+}
+
+# 1. Probabilidad de elegir cada canción para escuchar según descargas visibles e intensidad s:
+#    pesos (descargas + 1)^s normalizados para que sumen 1
+prob_escucha <- function(descargas, s) {
+  ______
+}
+
+# 2. Imprevisibilidad U de Salganik, Dodds y Watts (2006) sobre M (S canciones x W mundos):
+#    media sobre las S canciones de la diferencia absoluta media de cuotas entre pares de mundos
+imprevisibilidad <- function(M) {
+  ______
+}
+
+simular_mundo <- function(calidad, s, escuchas = 2500L, desc_ini = rep(0, length(calidad))) {
+  S <- length(calidad)
+  visibles <- as.numeric(desc_ini)
+  reales <- integer(S)
+  for (t in seq_len(escuchas)) {
+    p <- prob_escucha(visibles, s)
+    i <- sample.int(S, 1L, prob = p)
+    if (runif(1) < calidad[i]) {
+      visibles[i] <- visibles[i] + 1
+      reales[i] <- reales[i] + 1L
+    }
+  }
+  reales / sum(reales)
+}
+
+evaluar_regimen <- function(s, desc_ini = rep(0, S)) {
+  M <- replicate(W, simular_mundo(calidad, s, escuchas = escuchas, desc_ini = desc_ini))
+  ginis  <- apply(M, 2, gini)
+  cor_q  <- apply(M, 2, function(m) cor(m, calidad, method = "spearman"))
+  rangos <- apply(M, 2, function(m) rank(-m, ties.method = "average"))
+  list(
+    M = M,
+    res = c(
+      gini       = mean(ginis),
+      imprev_U   = imprevisibilidad(M),
+      cor_calid  = mean(cor_q),
+      cuota_top1 = mean(apply(M, 2, max)),
+      n_ganad    = length(unique(apply(M, 2, which.max))),
+      puesto_top = mean(rangos[S, ]),
+      puesto_bot = mean(rangos[1, ])
+    )
+  )
+}
+
+inv_ini <- round(seq(10, 0, length.out = S))
+
+s_grid <- c(0.0, 0.25, 0.5, 0.75, 1.0, 1.25)
+mods_grid <- lapply(s_grid, evaluar_regimen)
+names(mods_grid) <- sprintf("s = %.2f", s_grid)
+
+mod_fuerte <- if (s_fuerte %in% s_grid) {
+  mods_grid[[which(s_grid == s_fuerte)[1]]]
+} else {
+  evaluar_regimen(s_fuerte)
+}
+mod_inv <- evaluar_regimen(s_fuerte, desc_ini = inv_ini)
+
+resumen <- rbind(
+  "1. Independiente (s = 0)"         = mods_grid[["s = 0.00"]]$res,
+  "2. Influencia moderada (s = 0,5)" = mods_grid[["s = 0.50"]]$res,
+  "3. Influencia fuerte"             = mod_fuerte$res,
+  "4. Lista invertida"               = mod_inv$res
+)
+barrido <- do.call(rbind, lapply(mods_grid, function(x) x$res[c("gini", "imprev_U", "cor_calid")]))
+
+par(mfrow = c(1, 2), mar = c(4.6, 4.3, 3.0, 1.0))
+
+M_ind <- mods_grid[["s = 0.00"]]$M * 100
+M_fue <- mod_fuerte$M * 100
+ymax <- max(M_ind, M_fue) * 1.12
+plot(rep(seq_len(S), W), as.vector(M_fue), pch = 19, cex = 0.68, col = "#c0392b65",
+     ylim = c(0, ymax), xlab = "Canción (de peor calidad a mejor)",
+     ylab = "Cuota de descargas en cada mundo (%)",
+     main = "Misma calidad, ocho historias distintas", cex.main = 1.0)
+points(rep(seq_len(S), W), as.vector(M_ind), pch = 19, cex = 0.62, col = "#2980b990")
+lines(seq_len(S), rowMeans(M_ind), lwd = 2, col = "#1f618d")
+legend("topleft",
+       c("Independiente (s = 0)", paste0("Influencia fuerte (s = ", format(s_fuerte, decimal.mark = ","), ")")),
+       pch = 19, col = c("#2980b9", "#c0392b"), bty = "n", cex = 0.76)
+
+xg <- barrido[, "gini"]
+yu <- barrido[, "imprev_U"] * 100
+plot(xg, yu, type = "b", pch = 19, lwd = 2.2, col = "#c0392b",
+     xlim = c(min(xg, resumen[4, "gini"]) * 0.80, max(xg) * 1.12),
+     ylim = c(0, max(yu, resumen[4, "imprev_U"] * 100) * 1.18),
+     xlab = "Desigualdad de mercado (índice de Gini)",
+     ylab = "Imprevisibilidad U (puntos porcentuales)",
+     main = "Desigualdad e imprevisibilidad al subir s", cex.main = 1.0)
+etq <- c("s=0", "0,25", "0,5", "0,75", "1,0", "1,25")
+text(xg, yu, labels = etq, pos = c(1, 1, 1, 2, 2, 2), offset = 0.55, cex = 0.74, col = "#7b241c")
+points(resumen[4, "gini"], resumen[4, "imprev_U"] * 100, pch = 17, cex = 1.25, col = "#8e44ad")
+text(resumen[4, "gini"], resumen[4, "imprev_U"] * 100,
+     labels = "Lista invertida", pos = 3, offset = 0.5, cex = 0.74, col = "#6c3483")
+
+list(resumen = round(resumen, 4), barrido = round(barrido, 4))
+```
+
+```{webr}
+#| exercise: musiclab
+#| solution: true
+set.seed(2006)
+
+S <- 48L
+W <- 8L
+escuchas <- 2500L
+s_fuerte <- 1.0
+
+calidad <- sort(qbeta(ppoints(S), 5, 15))
+
+gini <- function(x) {
+  x <- sort(x)
+  n <- length(x)
+  if (sum(x) == 0) return(0)
+  sum((2 * seq_len(n) - n - 1) * x) / (n * sum(x))
+}
+
+prob_escucha <- function(descargas, s) {
+  w <- (descargas + 1)^s
+  w / sum(w)
+}
+
+imprevisibilidad <- function(M) {
+  mean(apply(M, 1, function(x) mean(dist(x, method = "manhattan"))))
+}
+
+simular_mundo <- function(calidad, s, escuchas = 2500L, desc_ini = rep(0, length(calidad))) {
+  S <- length(calidad)
+  visibles <- as.numeric(desc_ini)
+  reales <- integer(S)
+  for (t in seq_len(escuchas)) {
+    p <- prob_escucha(visibles, s)
+    i <- sample.int(S, 1L, prob = p)
+    if (runif(1) < calidad[i]) {
+      visibles[i] <- visibles[i] + 1
+      reales[i] <- reales[i] + 1L
+    }
+  }
+  reales / sum(reales)
+}
+
+evaluar_regimen <- function(s, desc_ini = rep(0, S)) {
+  M <- replicate(W, simular_mundo(calidad, s, escuchas = escuchas, desc_ini = desc_ini))
+  ginis  <- apply(M, 2, gini)
+  cor_q  <- apply(M, 2, function(m) cor(m, calidad, method = "spearman"))
+  rangos <- apply(M, 2, function(m) rank(-m, ties.method = "average"))
+  list(
+    M = M,
+    res = c(
+      gini       = mean(ginis),
+      imprev_U   = imprevisibilidad(M),
+      cor_calid  = mean(cor_q),
+      cuota_top1 = mean(apply(M, 2, max)),
+      n_ganad    = length(unique(apply(M, 2, which.max))),
+      puesto_top = mean(rangos[S, ]),
+      puesto_bot = mean(rangos[1, ])
+    )
+  )
+}
+
+inv_ini <- round(seq(10, 0, length.out = S))
+
+s_grid <- c(0.0, 0.25, 0.5, 0.75, 1.0, 1.25)
+mods_grid <- lapply(s_grid, evaluar_regimen)
+names(mods_grid) <- sprintf("s = %.2f", s_grid)
+
+mod_fuerte <- if (s_fuerte %in% s_grid) {
+  mods_grid[[which(s_grid == s_fuerte)[1]]]
+} else {
+  evaluar_regimen(s_fuerte)
+}
+mod_inv <- evaluar_regimen(s_fuerte, desc_ini = inv_ini)
+
+resumen <- rbind(
+  "1. Independiente (s = 0)"         = mods_grid[["s = 0.00"]]$res,
+  "2. Influencia moderada (s = 0,5)" = mods_grid[["s = 0.50"]]$res,
+  "3. Influencia fuerte"             = mod_fuerte$res,
+  "4. Lista invertida"               = mod_inv$res
+)
+barrido <- do.call(rbind, lapply(mods_grid, function(x) x$res[c("gini", "imprev_U", "cor_calid")]))
+
+par(mfrow = c(1, 2), mar = c(4.6, 4.3, 3.0, 1.0))
+
+M_ind <- mods_grid[["s = 0.00"]]$M * 100
+M_fue <- mod_fuerte$M * 100
+ymax <- max(M_ind, M_fue) * 1.12
+plot(rep(seq_len(S), W), as.vector(M_fue), pch = 19, cex = 0.68, col = "#c0392b65",
+     ylim = c(0, ymax), xlab = "Canción (de peor calidad a mejor)",
+     ylab = "Cuota de descargas en cada mundo (%)",
+     main = "Misma calidad, ocho historias distintas", cex.main = 1.0)
+points(rep(seq_len(S), W), as.vector(M_ind), pch = 19, cex = 0.62, col = "#2980b990")
+lines(seq_len(S), rowMeans(M_ind), lwd = 2, col = "#1f618d")
+legend("topleft",
+       c("Independiente (s = 0)", paste0("Influencia fuerte (s = ", format(s_fuerte, decimal.mark = ","), ")")),
+       pch = 19, col = c("#2980b9", "#c0392b"), bty = "n", cex = 0.76)
+
+xg <- barrido[, "gini"]
+yu <- barrido[, "imprev_U"] * 100
+plot(xg, yu, type = "b", pch = 19, lwd = 2.2, col = "#c0392b",
+     xlim = c(min(xg, resumen[4, "gini"]) * 0.80, max(xg) * 1.12),
+     ylim = c(0, max(yu, resumen[4, "imprev_U"] * 100) * 1.18),
+     xlab = "Desigualdad de mercado (índice de Gini)",
+     ylab = "Imprevisibilidad U (puntos porcentuales)",
+     main = "Desigualdad e imprevisibilidad al subir s", cex.main = 1.0)
+etq <- c("s=0", "0,25", "0,5", "0,75", "1,0", "1,25")
+text(xg, yu, labels = etq, pos = c(1, 1, 1, 2, 2, 2), offset = 0.55, cex = 0.74, col = "#7b241c")
+points(resumen[4, "gini"], resumen[4, "imprev_U"] * 100, pch = 17, cex = 1.25, col = "#8e44ad")
+text(resumen[4, "gini"], resumen[4, "imprev_U"] * 100,
+     labels = "Lista invertida", pos = 3, offset = 0.5, cex = 0.74, col = "#6c3483")
+
+list(resumen = round(resumen, 4), barrido = round(barrido, 4))
+```
+
+```{webr}
+#| exercise: musiclab
+#| check: true
+e <- .envir_result
+f_prob <- get0("prob_escucha", envir = e)
+f_imp  <- get0("imprevisibilidad", envir = e)
+res    <- get0("resumen", envir = e)
+bar    <- get0("barrido", envir = e)
+coma   <- function(x, d = 3) format(round(x, d), nsmall = d, decimal.mark = ",")
+eq     <- function(a, b) isTRUE(all.equal(unname(a), unname(b), tolerance = 1e-8))
+
+d_cero <- c(0, 0, 0)
+d_mix  <- c(0, 3, 9)
+M_t <- rbind(
+  c(0.10, 0.30, 0.60),
+  c(0.40, 0.40, 0.10)
+)
+esp_u <- mean(c((0.20 + 0.50 + 0.30) / 3, (0.00 + 0.30 + 0.30) / 3))
+
+if (!is.function(f_prob) || !is.function(f_imp)) {
+  list(correct = FALSE, message = "No encuentro prob_escucha() o imprevisibilidad() en tu código.")
+} else {
+  p0  <- tryCatch(f_prob(d_mix, 0), error = function(err) NULL)
+  p1  <- tryCatch(f_prob(d_mix, 1), error = function(err) NULL)
+  p2  <- tryCatch(f_prob(d_mix, 2), error = function(err) NULL)
+  pc0 <- tryCatch(f_prob(d_cero, 1), error = function(err) NULL)
+
+  if (!is.numeric(p0) || !is.numeric(p1) || !is.numeric(p2) || !is.numeric(pc0) ||
+      length(p1) != 3L || any(!is.finite(p0)) || any(!is.finite(p1)) || any(!is.finite(p2)) || any(!is.finite(pc0))) {
+    list(correct = FALSE, message = "prob_escucha() debe devolver un vector finito de probabilidades incluso cuando todas las descargas son cero: suma `+ 1` antes de elevar a `s`.")
+  } else if (!eq(sum(p1), 1) || !eq(sum(p2), 1)) {
+    list(correct = FALSE, message = "En prob_escucha(), divide los pesos entre `sum(w)` para que las probabilidades sumen 1.")
+  } else if (eq(p0, (d_mix + 1) / sum(d_mix + 1))) {
+    list(correct = FALSE, message = "En prob_escucha(), con s = 0 todas las canciones deben tener la misma probabilidad: eleva `(descargas + 1)` a la potencia `s`.")
+  } else if (eq(p2, (d_mix^2 + 1) / sum(d_mix^2 + 1))) {
+    list(correct = FALSE, message = "Suma `+ 1` antes de elevar a `s`: usa `(descargas + 1)^s`, no `descargas^s + 1`.")
+  } else if (eq(p2, d_mix^2 / sum(d_mix^2))) {
+    list(correct = FALSE, message = "Sin sumar `+ 1`, una canción con cero descargas recibe probabilidad cero y nunca puede escucharse. Usa `(descargas + 1)^s`.")
+  } else if (!eq(p0, c(1, 1, 1) / 3) || !eq(p1, c(1, 4, 10) / 15) || !eq(p2, c(1, 16, 100) / 117)) {
+    list(correct = FALSE, message = "Revisa prob_escucha(): calcula `w <- (descargas + 1)^s` y devuelve `w / sum(w)`.")
+  } else {
+    u_obs <- tryCatch(f_imp(M_t), error = function(err) NULL)
+    if (!is.numeric(u_obs) || length(u_obs) != 1L || !is.finite(u_obs)) {
+      list(correct = FALSE, message = "imprevisibilidad() debe devolver un único número finito.")
+    } else if (eq(u_obs, mean(apply(M_t, 1, sd)))) {
+      list(correct = FALSE, message = "La imprevisibilidad U de Salganik, Dodds y Watts es la diferencia absoluta media entre pares de mundos, no la desviación típica.")
+    } else if (eq(u_obs, mean(apply(M_t, 2, function(x) mean(dist(x, method = "manhattan")))))) {
+      list(correct = FALSE, message = "Has comparado canciones dentro de cada mundo (columnas) en vez de mundos para cada canción (filas: `apply(M, 1, ...)`).")
+    } else if (eq(u_obs, sum(apply(M_t, 1, function(x) mean(dist(x, method = "manhattan")))))) {
+      list(correct = FALSE, message = "En imprevisibilidad(), promedia sobre las canciones con `mean(...)`, no `sum(...)`.")
+    } else if (eq(u_obs, mean(apply(M_t, 1, function(x) sum(abs(outer(x, x, "-"))) / ncol(M_t)^2)))) {
+      list(correct = FALSE, message = "Divide entre los pares distintos `W * (W - 1)` (o usa `mean(dist(x, method = \"manhattan\"))`), no entre `W^2`, para excluir la diagonal nula.")
+    } else if (eq(u_obs, mean(apply(M_t, 1, function(x) diff(range(x)))))) {
+      list(correct = FALSE, message = "U promedia todos los pares de mundos `|m_{i,j} - m_{i,k}|`, no solo la diferencia entre el máximo y el mínimo.")
+    } else if (!eq(u_obs, esp_u)) {
+      list(correct = FALSE, message = "Revisa imprevisibilidad(): para cada fila (canción) promedia `|m_{i,j} - m_{i,k}|` sobre todos los pares de mundos y haz la media entre canciones.")
+    } else if (!is.matrix(res) || nrow(res) != 4L || !is.matrix(bar) || nrow(bar) != 6L) {
+      list(correct = FALSE, message = "La simulación debe construir las matrices `resumen` y `barrido` completas.")
+    } else {
+      list(
+        correct = TRUE,
+        message = paste0(
+          "¡Correcto! Al subir la influencia social, el Gini pasa de ", coma(res[1, "gini"]),
+          " (independiente) a ", coma(res[3, "gini"]), " (fuerte) y la imprevisibilidad U de ",
+          coma(res[1, "imprev_U"], 4), " a ", coma(res[3, "imprev_U"], 4),
+          ". En la lista invertida la correlación con la calidad cae a ", coma(res[4, "cor_calid"]), "."
+        )
+      )
+    }
+  }
+}
+```
+
+::: {.hint exercise="musiclab"}
+En `prob_escucha()`, escribe `w <- (descargas + 1)^s; w / sum(w)`. En `imprevisibilidad()`, `dist(x, method = "manhattan")` devuelve las diferencias absolutas `|x_j - x_k|` para todos los pares distintos `j < k` de una fila `x`: aplícalo por filas con `mean(apply(M, 1, function(x) mean(dist(x, method = "manhattan"))))`.
+:::
+
+::: {.solution exercise="musiclab"}
+`w <- (descargas + 1)^s; w / sum(w)` en `prob_escucha()`, y `mean(apply(M, 1, function(x) mean(dist(x, method = "manhattan"))))` en `imprevisibilidad()`.
+:::
+:::
+
+::::
