@@ -4,7 +4,7 @@ numero: 101
 nivel: 3
 dificultad: "Avanzado"
 duracion: "40 min"
-lectura: "Hansen, Sabia y Schaller (2024); Hansen y Lang (2011); Chandler, Heger y Wuckel (2022); Bacher-Hicks et al. (2022); [Angrist y Pischke (2009)](https://nuevasomosaguas.github.io/biblioteca.html#angrist2009mostly); [Dunning (2012)](https://nuevasomosaguas.github.io/biblioteca.html#dunning2012natural); [Huntington-Klein (2021)](https://nuevasomosaguas.github.io/biblioteca.html#huntingtonklein2021effect)"
+lectura: "[Hansen, Sabia y Schaller (2024)](https://nuevasomosaguas.github.io/biblioteca.html#angrist2009mostly); [Hansen y Lang (2011)](https://nuevasomosaguas.github.io/biblioteca.html#dunning2012natural); [Chandler, Heger y Wuckel (2022)](https://nuevasomosaguas.github.io/biblioteca.html#dunning2012natural); Bacher-Hicks et al. (2022); [Angrist y Pischke (2009)](https://nuevasomosaguas.github.io/biblioteca.html#angrist2009mostly); [Dunning (2012)](https://nuevasomosaguas.github.io/biblioteca.html#dunning2012natural); [Huntington-Klein (2021)](https://nuevasomosaguas.github.io/biblioteca.html#huntingtonklein2021effect)"
 categories: [inferencia causal, estadística, demografía]
 description: "Una correlación secular cómoda culpa a las pantallas del aumento del malestar juvenil, pero los suicidios de 12–18 años caen en verano, se desploman un 25% al cerrar los institutos en marzo de 2020 y repuntan justo al volver a clase. Un estudio de eventos escalonado y una regresión de Poisson con efectos fijos separan ambos mecanismos."
 page-layout: full
