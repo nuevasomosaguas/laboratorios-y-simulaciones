@@ -1,0 +1,508 @@
+---
+title: "¿Cuándo se puede rescatar una encuesta sesgada?"
+numero: 99
+nivel: 3
+dificultad: "Avanzado"
+duracion: "40 min"
+lectura: "[Lohr (2021)](https://nuevasomosaguas.github.io/biblioteca.html#lohr2021sampling); [Salganik (2018)](https://nuevasomosaguas.github.io/biblioteca.html#salganik2018bit); [Gelman, Hill y Vehtari (2020)](https://nuevasomosaguas.github.io/biblioteca.html#gelman2020regression); Wang et al. (2015); Meng (2018)"
+categories: [estadística, sesgo de selección, paradojas de agregación]
+description: "Una encuesta sesgada de 2.000 personas yerra por 15 puntos donde 300 elegidas al azar aciertan. La regresión multinivel con postestratificación (MRP) la rescata incluso por regiones, salvo si el sesgo se esconde en una variable que el censo no mide."
+page-layout: full
+# Los bloques {webr} se ejecutan en el navegador: al renderizar no hace falta ni R ni Python.
+engine: markdown
+---
+
+:::: {.laboratorio}
+
+::: {.enunciado}
+En 1936, la revista *Literary Digest* recogió **2,4 millones** de respuestas y predijo una derrota aplastante de Roosevelt porque había encuestado a dueños de coche y teléfono en plena Gran Depresión. Setenta y seis años después, Wei Wang, David Rothschild, Sharad Goel y Andrew Gelman (2015) hicieron lo contrario con una encuesta igual de deformada: **750.148** respuestas de **345.858** jugadores de **Xbox** en las presidenciales estadounidenses de 2012, donde el **93%** eran hombres y el **65%** tenían entre 18 y 29 años (frente al 19% del electorado). Sin ajustar, la encuesta de Xbox daba un resultado disparatado; tras aplicar **regresión multinivel y postestratificación (MRP)**, clavó la elección tanto en el total nacional como estado por estado.
+
+¿Cómo puede rescatarse una muestra así, y cuándo deja de funcionar el rescate? La postestratificación clásica (Lohr, 2021) divide la población en celdas demográficas conocidas por el censo (tamaño $N_c$) y pondera la media observada $\bar y_c$ de cada celda por su peso censal:
+
+$$\hat\theta_{\text{PS}} = \frac{\sum_c N_c\,\bar y_c}{\sum_c N_c}.$$
+
+El problema aparece cuando cruzas varias variables (región, edad, sexo): una encuesta sesgada deja muchas celdas diminutas o vacías (`NA`), y darles su peso censal dispara la varianza. El **MRP** (Gelman y Little, 1997; Park, Gelman y Bafumi, 2004; Salganik, 2018) resuelve ese cuello de botella en dos pasos: primero ajusta una **regresión logística multinivel** que presta fuerza entre celdas y encoge los efectos de las regiones pequeñas hacia cero; después **postestratifica** esas probabilidades suavizadas $\hat p_c$ con los pesos censales $N_c$.
+
+Construimos un censo de `100.000` personas repartido en `64` celdas (`8` regiones de distinto tamaño, de `R1` con el `24%` a `R8` con el `4%`, por `4` tramos de edad y `2` sexos) con un apoyo real a una reforma del **57,0%**. Simulamos `30` encuestas sesgadas tipo Xbox de `n_sesg = 2.000` personas (donde sobrerrepresentamos hombres jóvenes y regiones grandes) y las comparamos con una pequeña muestra aleatoria simple de `300` personas. Para el MRP ajustamos la moda posterior (MAP) minimizando la log-posterior negativa de `13` parámetros (intercepto, sexo, edad y efectos de región penalizados):
+
+$$-\sum_{c:\,n_c > 0} \log \text{Binomial}\!\left(y_c \mid n_c,\ \operatorname{plogis}(X_c\beta)\right) + \frac{1}{2}\sum_k \lambda_k\,\beta_k^2.$$
+
+El parámetro `sesgo_no_obs` controla si, dentro de una misma celda de sexo, edad y región, quienes se oponen a la reforma tienen mayor propensión a responder (`0` en el caso base: sesgo observable; negativo: sesgo oculto).
+
+**Tu tarea.**
+
+1. Completa `postestratificar(p_celda, N_celda)`: calcula la media ponderada por `N_celda` usando solo las celdas con dato (`!is.na(p_celda)`), de modo que el denominador sume solo los pesos censales de las celdas observadas.
+2. Completa `neg_log_post_mrp(par, X, y, n, pen)`: calcula `p <- plogis(as.vector(X %*% par))` y devuelve la log-verosimilitud binomial negativa más la penalización gaussiana `0.5 * sum(pen * par^2)`.
+3. Ejecuta el bloque y lee `muestra`, `resumen` y los dos gráficos. Compara el sesgo y el `RMSE` (nacional y regional) entre la muestra aleatoria de `300`, la muestra sesgada bruta de `2.000`, la postestratificación directa y el MRP.
+4. Haz dos pruebas y vuelve luego a los valores de partida (`n_sesg <- 2000L`, `sesgo_no_obs <- 0.0`): primero cambia `n_sesg <- 2000L` por `n_sesg <- 10000L` (cinco veces más datos); después cambia `sesgo_no_obs <- 0.0` por `sesgo_no_obs <- -0.6` (primero con `2.000` y luego con `10.000`). ¿Qué arregla multiplicar la muestra y qué no arregla ni siquiera el MRP?
+
+::: {.callout-note collapse="true"}
+## Qué está pasando
+
+La muestra sesgada reproduce el perfil de una encuesta de conveniencia tipo Xbox: el **87,6%** son hombres (frente al 49% del censo), el **43,1%** tienen entre 18 y 29 años (frente al 18%) y una media de **5,9** de las `64` celdas quedan vacías (sobre todo mujeres de `65+` en regiones pequeñas).
+
+En las `30` encuestas simuladas con sesgo observable (`sesgo_no_obs = 0`, `n_sesg = 2.000`), los cuatro métodos se separan con nitidez:
+
+* **`1. Aleatoria (n = 300)`:** sin trucos ni censos, `300` personas elegidas al azar clavan el apoyo real (**sesgo 0,00 pp**, **RMSE nacional 2,82 pp**).
+* **`2. Sesgada bruta (n = 2.000)`:** casi siete veces más grande y yerra en **−15,29 pp** (**RMSE nacional 15,33 pp**, **regional 17,34 pp**).
+* **`3. Postestratificación directa`:** corrige el sesgo nacional (**−0,82 pp**, **RMSE nacional 2,98 pp**), pero fracasa al bajar a las ocho regiones (**RMSE regional 9,43 pp**). En las regiones pequeñas faltan celdas o hay una sola persona en un estrato con mucho peso censal, y la curva azul del panel izquierdo pega bandazos.
+* **`4. MRP (multinivel + PS)`:** borra el sesgo (**+0,16 pp**), rebaja el **RMSE nacional a 1,83 pp** (mejor que la aleatoria de `300`) y reduce el **RMSE regional a 4,15 pp**, menos de la mitad que la postestratificación directa. El modelo logístico estima los efectos de sexo y edad usando todo el país y encoge las regiones pequeñas hacia el patrón común, rellenando las celdas vacías con precisión.
+
+El paso 4 ilustra la **paradoja del gran volumen de datos** de Xiao-Li Meng (2018) y la frontera del MRP (Salganik, 2018):
+
+* Con **`n_sesg = 10.000`** y `sesgo_no_obs = 0`, multiplicar la muestra por cinco **no arregla nada en la media bruta** (**sesgo −15,29 pp**, **RMSE 15,30 pp**): solo encoge el error estándar alrededor de una cifra falsa. En cambio, como el sesgo sí está capturado por el censo, el MRP aprovecha el volumen extra y baja el **RMSE nacional a 0,92 pp** y el **regional a 2,07 pp** (frente a `5,33 pp` en postestratificación directa).
+* Con **`sesgo_no_obs = -0,6`** (quienes rechazan la reforma contestan con mayor probabilidad dentro de cada celda demográfica), la media bruta se hunde a **−28,87 pp** (`RMSE = 28,88 pp`). La postestratificación (`−14,99 pp`) y el MRP (**−13,50 pp**, **RMSE nacional 13,60 pp** y **regional 13,89 pp**) solo limpian la parte explicada por sexo, edad y región. Y subir a **`n_sesg = 10.000`** deja intacto el sesgo oculto (**−13,15 pp**, **RMSE 13,18 pp**), mientras la pequeña muestra aleatoria de `300` sigue imperturbable alrededor de `3` pp (`2,94 pp`).
+
+La identidad de Meng (2018) resume por qué ocurre esto: el error de una muestra no probabilística es $\rho_{R,Y}\,\sqrt{(1 - f)/f}\,\sigma_Y$, donde $\rho_{R,Y}$ es la correlación entre participar y la respuesta. Si $\rho_{R,Y} \ne 0$ tras condicionar a las variables del censo, ningún ajuste posmuestral ni ningún millón de respuestas borra el sesgo: una muestra sesgada gigante puede tener un tamaño muestral efectivo menor que el de unas decenas de entrevistas aleatorias. El encogimiento multinivel que hace funcionar al MRP es el mismo mecanismo de [*¿Por qué un modelo con memoria acierta mejor en cada grupo?*](../97-modelos-con-memoria/), y el sesgo oculto al condicionar enlaza con [*La paradoja de Berkson*](../03-berkson/).
+
+Gelman, A., Hill, J. y Vehtari, A. (2020). *Regression and Other Stories*. Cambridge: Cambridge University Press.
+
+Gelman, A. y Little, T. C. (1997). Poststratification into many categories using hierarchical logistic regression. *Survey Methodology*, 23(2), 127–135.
+
+Lohr, S. L. (2021). *Sampling: Design and Analysis* (3.ª ed.). Boca Raton, FL: Chapman and Hall/CRC.
+
+Meng, X.-L. (2018). Statistical paradises and paradoxes in big data (I): Law of large populations, big data paradox, and the 2016 US presidential election. *The Annals of Applied Statistics*, 12(2), 685–726.
+
+Park, D. K., Gelman, A. y Bafumi, J. (2004). Bayesian multilevel estimation with poststratification: State-level estimates from national polls. *Political Analysis*, 12(4), 375–385.
+
+Salganik, M. J. (2018). *Bit by Bit: Social Research in the Digital Age*. Princeton, NJ: Princeton University Press. Capítulo 3.
+
+Wang, W., Rothschild, D., Goel, S. y Gelman, A. (2015). Forecasting elections with non-representative polls. *International Journal of Forecasting*, 31(3), 980–991.
+:::
+:::
+
+::: {.ejercicio}
+```{webr}
+#| exercise: mrp
+#| caption: "Tu código"
+set.seed(2015)
+
+censo <- expand.grid(
+  region = factor(paste0("R", 1:8), levels = paste0("R", 1:8)),
+  edad   = factor(c("18-29", "30-44", "45-64", "65+"), levels = c("18-29", "30-44", "45-64", "65+")),
+  sexo   = factor(c("Mujer", "Hombre"), levels = c("Mujer", "Hombre"))
+)
+
+peso_reg  <- c(0.24, 0.20, 0.16, 0.13, 0.10, 0.08, 0.05, 0.04)
+peso_edad <- c(0.18, 0.27, 0.32, 0.23)
+peso_sexo <- c(0.51, 0.49)
+censo$N <- round(100000 * peso_reg[censo$region] * peso_edad[censo$edad] * peso_sexo[censo$sexo])
+
+ef_reg  <- c(0.55, 0.35, 0.20, 0.05, -0.10, -0.25, -0.45, -0.60)
+ef_edad <- c(-0.75, -0.15, 0.35, 0.70)
+ef_sexo <- c(0.45, -0.45)
+ef_int  <- rnorm(nrow(censo), 0, 0.12)
+censo$p_real <- plogis(0.05 + ef_reg[censo$region] + ef_edad[censo$edad] + ef_sexo[censo$sexo] + ef_int)
+
+n_sesg <- 2000L
+sesgo_no_obs <- 0.0
+eta_sel <- -2.2 + c(-1.4, 1.4)[censo$sexo] + c(1.7, 0.4, -0.8, -1.8)[censo$edad] +
+  c(0.4, 0.3, 0.1, 0.0, -0.1, -0.2, -0.4, -0.5)[censo$region]
+w_sel <- plogis(eta_sel)
+
+# 1. Postestratificación: media ponderada por el censo N_celda ignorando celdas sin dato (NA)
+postestratificar <- function(p_celda, N_celda) {
+  ok <- !is.na(p_celda)
+  ______
+}
+
+# Matriz de diseño del modelo multinivel: intercepto + sexo + 3 edades + 8 regiones
+X_mrp <- cbind(
+  1,
+  as.numeric(censo$sexo == "Hombre"),
+  model.matrix(~ edad - 1, censo)[, -1],
+  model.matrix(~ region - 1, censo)
+)
+pen_mrp <- c(0.01, rep(0.10, 4), rep(2.0, 8))
+
+# 2. Log-posterior negativa (MAP) de la regresión logística multinivel:
+#    -sum(dbinom(y, size = n, prob = p, log = TRUE)) + 0.5 * sum(pen * par^2)
+neg_log_post_mrp <- function(par, X, y, n, pen) {
+  p <- plogis(as.vector(X %*% par))
+  ______
+}
+
+ajustar_mrp <- function(y, n) {
+  obs <- n > 0
+  fit <- optim(rep(0, ncol(X_mrp)), neg_log_post_mrp,
+               X = X_mrp[obs, , drop = FALSE], y = y[obs], n = n[obs], pen = pen_mrp,
+               method = "BFGS")
+  plogis(as.vector(X_mrp %*% fit$par))
+}
+
+nat_real <- postestratificar(censo$p_real, censo$N)
+reg_real <- sapply(levels(censo$region), function(rg) {
+  idx <- censo$region == rg
+  postestratificar(censo$p_real[idx], censo$N[idx])
+})
+
+simular_encuesta <- function(n_sesg = 2000L, n_aleat = 300L, sesgo_no_obs = 0) {
+  p_y1 <- censo$p_real * exp(sesgo_no_obs) / (censo$p_real * exp(sesgo_no_obs) + (1 - censo$p_real))
+  mult <- censo$p_real * exp(sesgo_no_obs) + (1 - censo$p_real)
+
+  prob_c <- censo$N * w_sel * mult
+  prob_c <- prob_c / sum(prob_c)
+  n_c <- as.vector(rmultinom(1, n_sesg, prob_c))
+  y_c <- rbinom(nrow(censo), n_c, p_y1)
+
+  n_a <- as.vector(rmultinom(1, n_aleat, censo$N / sum(censo$N)))
+  y_a <- rbinom(nrow(censo), n_a, censo$p_real)
+
+  p_bruta_c <- ifelse(n_c > 0, y_c / n_c, NA_real_)
+  p_mrp_c   <- ajustar_mrp(y_c, n_c)
+
+  est_nat <- c(
+    aleat = sum(y_a) / sum(n_a),
+    bruta = sum(y_c) / sum(n_c),
+    ps    = postestratificar(p_bruta_c, censo$N),
+    mrp   = postestratificar(p_mrp_c, censo$N)
+  )
+  est_reg <- sapply(levels(censo$region), function(rg) {
+    idx <- censo$region == rg
+    c(
+      bruta = if (sum(n_c[idx]) > 0) sum(y_c[idx]) / sum(n_c[idx]) else NA_real_,
+      ps    = postestratificar(p_bruta_c[idx], censo$N[idx]),
+      mrp   = postestratificar(p_mrp_c[idx], censo$N[idx])
+    )
+  })
+  list(n_c = n_c, est_nat = est_nat, est_reg = est_reg,
+       pct_hombres = sum(n_c[censo$sexo == "Hombre"]) / sum(n_c),
+       pct_jovenes = sum(n_c[censo$edad == "18-29"]) / sum(n_c),
+       celdas_vacias = sum(n_c == 0))
+}
+
+reps <- 30L
+corridas <- replicate(reps, simular_encuesta(n_sesg, 300L, sesgo_no_obs), simplify = FALSE)
+
+mat_nat <- t(sapply(corridas, `[[`, "est_nat"))
+err_nat <- mat_nat - nat_real
+rmse_reg <- sapply(c("bruta", "ps", "mrp"), function(m) {
+  errs <- sapply(corridas, function(x) x$est_reg[m, ] - reg_real)
+  sqrt(mean(errs^2, na.rm = TRUE))
+})
+
+resumen <- rbind(
+  "1. Aleatoria (n = 300)"   = c(sesgo_pp = 100 * mean(err_nat[, "aleat"]),
+                                 rmse_nat_pp = 100 * sqrt(mean(err_nat[, "aleat"]^2)),
+                                 rmse_reg_pp = NA),
+  "2. Sesgada bruta"         = c(sesgo_pp = 100 * mean(err_nat[, "bruta"]),
+                                 rmse_nat_pp = 100 * sqrt(mean(err_nat[, "bruta"]^2)),
+                                 rmse_reg_pp = 100 * rmse_reg["bruta"]),
+  "3. Postestrat. directa"   = c(sesgo_pp = 100 * mean(err_nat[, "ps"]),
+                                 rmse_nat_pp = 100 * sqrt(mean(err_nat[, "ps"]^2)),
+                                 rmse_reg_pp = 100 * rmse_reg["ps"]),
+  "4. MRP (multinivel + PS)" = c(sesgo_pp = 100 * mean(err_nat[, "mrp"]),
+                                 rmse_nat_pp = 100 * sqrt(mean(err_nat[, "mrp"]^2)),
+                                 rmse_reg_pp = 100 * rmse_reg["mrp"])
+)
+
+muestra <- c(
+  apoyo_real_pct = 100 * nat_real,
+  hombres_pct    = 100 * mean(sapply(corridas, `[[`, "pct_hombres")),
+  jovenes_pct    = 100 * mean(sapply(corridas, `[[`, "pct_jovenes")),
+  celdas_vacias  = mean(sapply(corridas, `[[`, "celdas_vacias"))
+)
+
+par(mfrow = c(1, 2), mar = c(4.6, 4.3, 3.0, 1.0))
+
+ej <- corridas[[1]]$est_reg * 100
+yr <- reg_real * 100
+yl <- range(c(yr, ej), na.rm = TRUE)
+plot(1:8, yr, type = "b", pch = 19, lwd = 2.2, col = "grey20",
+     ylim = c(max(0, yl[1] - 6), min(100, yl[2] + 10)),
+     xaxt = "n", xlab = "Región (de mayor a menor población)",
+     ylab = "Apoyo estimado (%)", main = "Una encuesta sesgada por regiones", cex.main = 1.0)
+axis(1, at = 1:8, labels = paste0("R", 1:8))
+lines(1:8, ej["bruta", ], type = "b", pch = 15, lwd = 1.6, lty = 2, col = "#c0392b")
+lines(1:8, ej["ps", ],    type = "b", pch = 17, lwd = 1.6, lty = 3, col = "#2980b9")
+lines(1:8, ej["mrp", ],   type = "b", pch = 19, lwd = 2.0, col = "#1e8449")
+legend("bottomleft",
+       c("Real (censo)", "Sesgada bruta", "Postestrat. directa", "MRP"),
+       col = c("grey20", "#c0392b", "#2980b9", "#1e8449"),
+       pch = c(19, 15, 17, 19), lty = c(1, 2, 3, 1), lwd = c(2.2, 1.6, 1.6, 2.0),
+       bty = "n", cex = 0.74)
+
+mat_rmse <- rbind(
+  "Nacional"       = resumen[, "rmse_nat_pp"],
+  "Regiones R1–R8" = ifelse(is.na(resumen[, "rmse_reg_pp"]), 0, resumen[, "rmse_reg_pp"])
+)
+tope <- max(mat_rmse) * 1.25
+bp <- barplot(mat_rmse, beside = TRUE, col = c("#2c3e50", "#1e8449"), border = NA,
+              ylim = c(0, tope), names.arg = rep("", ncol(mat_rmse)),
+              ylab = "Error cuadrático medio (puntos porcentuales)",
+              main = "Error medio en 30 encuestas", cex.main = 1.0)
+axis(1, at = colMeans(bp), tick = FALSE, line = 0.2, cex.axis = 0.74,
+     labels = c("Aleatoria\n(n = 300)", "Sesgada\nbruta", "Postestrat.\ndirecta", "MRP\n(multinivel)"))
+text(bp[2, 1], tope * 0.08, "—", cex = 0.85, col = "grey45")
+legend("topright", c("Total nacional", "Regiones (R1–R8)"),
+       fill = c("#2c3e50", "#1e8449"), border = NA, bty = "n", cex = 0.75)
+
+list(muestra = round(muestra, 2), resumen = round(resumen, 2))
+```
+
+```{webr}
+#| exercise: mrp
+#| solution: true
+set.seed(2015)
+
+censo <- expand.grid(
+  region = factor(paste0("R", 1:8), levels = paste0("R", 1:8)),
+  edad   = factor(c("18-29", "30-44", "45-64", "65+"), levels = c("18-29", "30-44", "45-64", "65+")),
+  sexo   = factor(c("Mujer", "Hombre"), levels = c("Mujer", "Hombre"))
+)
+
+peso_reg  <- c(0.24, 0.20, 0.16, 0.13, 0.10, 0.08, 0.05, 0.04)
+peso_edad <- c(0.18, 0.27, 0.32, 0.23)
+peso_sexo <- c(0.51, 0.49)
+censo$N <- round(100000 * peso_reg[censo$region] * peso_edad[censo$edad] * peso_sexo[censo$sexo])
+
+ef_reg  <- c(0.55, 0.35, 0.20, 0.05, -0.10, -0.25, -0.45, -0.60)
+ef_edad <- c(-0.75, -0.15, 0.35, 0.70)
+ef_sexo <- c(0.45, -0.45)
+ef_int  <- rnorm(nrow(censo), 0, 0.12)
+censo$p_real <- plogis(0.05 + ef_reg[censo$region] + ef_edad[censo$edad] + ef_sexo[censo$sexo] + ef_int)
+
+n_sesg <- 2000L
+sesgo_no_obs <- 0.0
+eta_sel <- -2.2 + c(-1.4, 1.4)[censo$sexo] + c(1.7, 0.4, -0.8, -1.8)[censo$edad] +
+  c(0.4, 0.3, 0.1, 0.0, -0.1, -0.2, -0.4, -0.5)[censo$region]
+w_sel <- plogis(eta_sel)
+
+postestratificar <- function(p_celda, N_celda) {
+  ok <- !is.na(p_celda)
+  sum(N_celda[ok] * p_celda[ok]) / sum(N_celda[ok])
+}
+
+X_mrp <- cbind(
+  1,
+  as.numeric(censo$sexo == "Hombre"),
+  model.matrix(~ edad - 1, censo)[, -1],
+  model.matrix(~ region - 1, censo)
+)
+pen_mrp <- c(0.01, rep(0.10, 4), rep(2.0, 8))
+
+neg_log_post_mrp <- function(par, X, y, n, pen) {
+  p <- plogis(as.vector(X %*% par))
+  -sum(dbinom(y, size = n, prob = p, log = TRUE)) + 0.5 * sum(pen * par^2)
+}
+
+ajustar_mrp <- function(y, n) {
+  obs <- n > 0
+  fit <- optim(rep(0, ncol(X_mrp)), neg_log_post_mrp,
+               X = X_mrp[obs, , drop = FALSE], y = y[obs], n = n[obs], pen = pen_mrp,
+               method = "BFGS")
+  plogis(as.vector(X_mrp %*% fit$par))
+}
+
+nat_real <- postestratificar(censo$p_real, censo$N)
+reg_real <- sapply(levels(censo$region), function(rg) {
+  idx <- censo$region == rg
+  postestratificar(censo$p_real[idx], censo$N[idx])
+})
+
+simular_encuesta <- function(n_sesg = 2000L, n_aleat = 300L, sesgo_no_obs = 0) {
+  p_y1 <- censo$p_real * exp(sesgo_no_obs) / (censo$p_real * exp(sesgo_no_obs) + (1 - censo$p_real))
+  mult <- censo$p_real * exp(sesgo_no_obs) + (1 - censo$p_real)
+
+  prob_c <- censo$N * w_sel * mult
+  prob_c <- prob_c / sum(prob_c)
+  n_c <- as.vector(rmultinom(1, n_sesg, prob_c))
+  y_c <- rbinom(nrow(censo), n_c, p_y1)
+
+  n_a <- as.vector(rmultinom(1, n_aleat, censo$N / sum(censo$N)))
+  y_a <- rbinom(nrow(censo), n_a, censo$p_real)
+
+  p_bruta_c <- ifelse(n_c > 0, y_c / n_c, NA_real_)
+  p_mrp_c   <- ajustar_mrp(y_c, n_c)
+
+  est_nat <- c(
+    aleat = sum(y_a) / sum(n_a),
+    bruta = sum(y_c) / sum(n_c),
+    ps    = postestratificar(p_bruta_c, censo$N),
+    mrp   = postestratificar(p_mrp_c, censo$N)
+  )
+  est_reg <- sapply(levels(censo$region), function(rg) {
+    idx <- censo$region == rg
+    c(
+      bruta = if (sum(n_c[idx]) > 0) sum(y_c[idx]) / sum(n_c[idx]) else NA_real_,
+      ps    = postestratificar(p_bruta_c[idx], censo$N[idx]),
+      mrp   = postestratificar(p_mrp_c[idx], censo$N[idx])
+    )
+  })
+  list(n_c = n_c, est_nat = est_nat, est_reg = est_reg,
+       pct_hombres = sum(n_c[censo$sexo == "Hombre"]) / sum(n_c),
+       pct_jovenes = sum(n_c[censo$edad == "18-29"]) / sum(n_c),
+       celdas_vacias = sum(n_c == 0))
+}
+
+reps <- 30L
+corridas <- replicate(reps, simular_encuesta(n_sesg, 300L, sesgo_no_obs), simplify = FALSE)
+
+mat_nat <- t(sapply(corridas, `[[`, "est_nat"))
+err_nat <- mat_nat - nat_real
+rmse_reg <- sapply(c("bruta", "ps", "mrp"), function(m) {
+  errs <- sapply(corridas, function(x) x$est_reg[m, ] - reg_real)
+  sqrt(mean(errs^2, na.rm = TRUE))
+})
+
+resumen <- rbind(
+  "1. Aleatoria (n = 300)"   = c(sesgo_pp = 100 * mean(err_nat[, "aleat"]),
+                                 rmse_nat_pp = 100 * sqrt(mean(err_nat[, "aleat"]^2)),
+                                 rmse_reg_pp = NA),
+  "2. Sesgada bruta"         = c(sesgo_pp = 100 * mean(err_nat[, "bruta"]),
+                                 rmse_nat_pp = 100 * sqrt(mean(err_nat[, "bruta"]^2)),
+                                 rmse_reg_pp = 100 * rmse_reg["bruta"]),
+  "3. Postestrat. directa"   = c(sesgo_pp = 100 * mean(err_nat[, "ps"]),
+                                 rmse_nat_pp = 100 * sqrt(mean(err_nat[, "ps"]^2)),
+                                 rmse_reg_pp = 100 * rmse_reg["ps"]),
+  "4. MRP (multinivel + PS)" = c(sesgo_pp = 100 * mean(err_nat[, "mrp"]),
+                                 rmse_nat_pp = 100 * sqrt(mean(err_nat[, "mrp"]^2)),
+                                 rmse_reg_pp = 100 * rmse_reg["mrp"])
+)
+
+muestra <- c(
+  apoyo_real_pct = 100 * nat_real,
+  hombres_pct    = 100 * mean(sapply(corridas, `[[`, "pct_hombres")),
+  jovenes_pct    = 100 * mean(sapply(corridas, `[[`, "pct_jovenes")),
+  celdas_vacias  = mean(sapply(corridas, `[[`, "celdas_vacias"))
+)
+
+par(mfrow = c(1, 2), mar = c(4.6, 4.3, 3.0, 1.0))
+
+ej <- corridas[[1]]$est_reg * 100
+yr <- reg_real * 100
+yl <- range(c(yr, ej), na.rm = TRUE)
+plot(1:8, yr, type = "b", pch = 19, lwd = 2.2, col = "grey20",
+     ylim = c(max(0, yl[1] - 6), min(100, yl[2] + 10)),
+     xaxt = "n", xlab = "Región (de mayor a menor población)",
+     ylab = "Apoyo estimado (%)", main = "Una encuesta sesgada por regiones", cex.main = 1.0)
+axis(1, at = 1:8, labels = paste0("R", 1:8))
+lines(1:8, ej["bruta", ], type = "b", pch = 15, lwd = 1.6, lty = 2, col = "#c0392b")
+lines(1:8, ej["ps", ],    type = "b", pch = 17, lwd = 1.6, lty = 3, col = "#2980b9")
+lines(1:8, ej["mrp", ],   type = "b", pch = 19, lwd = 2.0, col = "#1e8449")
+legend("bottomleft",
+       c("Real (censo)", "Sesgada bruta", "Postestrat. directa", "MRP"),
+       col = c("grey20", "#c0392b", "#2980b9", "#1e8449"),
+       pch = c(19, 15, 17, 19), lty = c(1, 2, 3, 1), lwd = c(2.2, 1.6, 1.6, 2.0),
+       bty = "n", cex = 0.74)
+
+mat_rmse <- rbind(
+  "Nacional"       = resumen[, "rmse_nat_pp"],
+  "Regiones R1–R8" = ifelse(is.na(resumen[, "rmse_reg_pp"]), 0, resumen[, "rmse_reg_pp"])
+)
+tope <- max(mat_rmse) * 1.25
+bp <- barplot(mat_rmse, beside = TRUE, col = c("#2c3e50", "#1e8449"), border = NA,
+              ylim = c(0, tope), names.arg = rep("", ncol(mat_rmse)),
+              ylab = "Error cuadrático medio (puntos porcentuales)",
+              main = "Error medio en 30 encuestas", cex.main = 1.0)
+axis(1, at = colMeans(bp), tick = FALSE, line = 0.2, cex.axis = 0.74,
+     labels = c("Aleatoria\n(n = 300)", "Sesgada\nbruta", "Postestrat.\ndirecta", "MRP\n(multinivel)"))
+text(bp[2, 1], tope * 0.08, "—", cex = 0.85, col = "grey45")
+legend("topright", c("Total nacional", "Regiones (R1–R8)"),
+       fill = c("#2c3e50", "#1e8449"), border = NA, bty = "n", cex = 0.75)
+
+list(muestra = round(muestra, 2), resumen = round(resumen, 2))
+```
+
+```{webr}
+#| exercise: mrp
+#| check: true
+e <- .envir_result
+f_ps  <- get0("postestratificar", envir = e)
+f_nlp <- get0("neg_log_post_mrp", envir = e)
+res   <- get0("resumen", envir = e)
+coma  <- function(x, d = 2) format(round(x, d), nsmall = d, decimal.mark = ",")
+eq    <- function(a, b) isTRUE(all.equal(unname(a), unname(b), tolerance = 1e-7))
+
+p1 <- c(0.2, 0.8, 0.5)
+N1 <- c(100, 300, 600)
+p2 <- c(0.2, NA, 0.8)
+N2 <- c(100, 500, 400)
+
+Xt <- cbind(1, c(-1, 0, 1))
+yt <- c(2L, 5L, 9L)
+nt <- c(10L, 10L, 10L)
+pt <- c(0.5, 2.0)
+b0 <- c(0.1, 0.4)
+b1 <- c(0.6, -0.3)
+
+nlp_ref <- function(b) {
+  pr <- plogis(as.vector(Xt %*% b))
+  -sum(dbinom(yt, nt, pr, log = TRUE)) + 0.5 * sum(pt * b^2)
+}
+
+if (!is.function(f_ps) || !is.function(f_nlp)) {
+  list(correct = FALSE, message = "No encuentro postestratificar() o neg_log_post_mrp() en tu código.")
+} else {
+  r1 <- tryCatch(f_ps(p1, N1), error = function(err) NULL)
+  r2 <- tryCatch(f_ps(p2, N2), error = function(err) NULL)
+
+  if (!is.numeric(r1) || length(r1) != 1L || !is.finite(r1)) {
+    list(correct = FALSE, message = "postestratificar() debe devolver un único número finito.")
+  } else if (is.na(r2)) {
+    list(correct = FALSE, message = "Cuando hay celdas vacías (`NA`), postestratificar() debe filtrarlas usando `ok <- !is.na(p_celda)`.")
+  } else if (eq(r1, mean(p1))) {
+    list(correct = FALSE, message = "En postestratificar(), pondera cada celda por su peso censal `N_celda`, no con una media simple sin ponderar.")
+  } else if (eq(r2, (100 * 0.2 + 400 * 0.8) / sum(N2))) {
+    list(correct = FALSE, message = "Cuando faltan celdas (`NA`), divide entre `sum(N_celda[ok])` (solo el censo observado), no entre `sum(N_celda)` total.")
+  } else if (eq(r1, sum(N1 * p1))) {
+    list(correct = FALSE, message = "En postestratificar(), falta dividir la suma ponderada entre `sum(N_celda[ok])` para obtener una proporción.")
+  } else if (!eq(r1, (100 * 0.2 + 300 * 0.8 + 600 * 0.5) / 1000) ||
+             !eq(r2, (100 * 0.2 + 400 * 0.8) / 500)) {
+    list(correct = FALSE, message = "Revisa postestratificar(): devuelve `sum(N_celda[ok] * p_celda[ok]) / sum(N_celda[ok])`.")
+  } else {
+    v0 <- tryCatch(suppressWarnings(f_nlp(b0, Xt, yt, nt, pt)), error = function(err) NULL)
+    v1 <- tryCatch(suppressWarnings(f_nlp(b1, Xt, yt, nt, pt)), error = function(err) NULL)
+
+    if (!is.numeric(v0) || length(v0) != 1L || !is.finite(v0) ||
+        !is.numeric(v1) || length(v1) != 1L || !is.finite(v1)) {
+      list(correct = FALSE, message = "neg_log_post_mrp() debe devolver un único número finito. Comprueba que usas `sum(...)` y `log = TRUE`.")
+    } else {
+      d_obs <- v1 - v0
+      d_esp <- nlp_ref(b1) - nlp_ref(b0)
+      ll0 <- sum(dbinom(yt, nt, plogis(as.vector(Xt %*% b0)), log = TRUE))
+      ll1 <- sum(dbinom(yt, nt, plogis(as.vector(Xt %*% b1)), log = TRUE))
+      dp  <- 0.5 * sum(pt * b1^2) - 0.5 * sum(pt * b0^2)
+
+      if (eq(d_obs, (ll1 - ll0) + dp)) {
+        list(correct = FALSE, message = "optim() minimiza la función objetivo: pon signo menos delante de la log-verosimilitud (`-sum(dbinom(...))`).")
+      } else if (eq(d_obs, -(ll1 - ll0) - dp)) {
+        list(correct = FALSE, message = "La penalización cuadrática se suma a la log-verosimilitud negativa (`+ 0.5 * sum(pen * par^2)`), no se resta.")
+      } else if (eq(d_obs, -(ll1 - ll0))) {
+        list(correct = FALSE, message = "Falta la penalización jerárquica `+ 0.5 * sum(pen * par^2)`: sin ella no hay encogimiento multinivel.")
+      } else if (eq(d_obs, -(ll1 - ll0) + 2 * dp)) {
+        list(correct = FALSE, message = "En un prior gaussiano con precisión `pen`, la log-densidad negativa lleva factor `0.5`: `+ 0.5 * sum(pen * par^2)`.")
+      } else if (eq(d_obs, -(ll1 - ll0) + 0.5 * (sum(b1^2) - sum(b0^2)))) {
+        list(correct = FALSE, message = "Multiplica cada parámetro al cuadrado por su peso del vector `pen`: `+ 0.5 * sum(pen * par^2)`.")
+      } else if (!eq(d_obs, d_esp)) {
+        list(correct = FALSE, message = "Revisa neg_log_post_mrp(): devuelve `-sum(dbinom(y, size = n, prob = p, log = TRUE)) + 0.5 * sum(pen * par^2)`.")
+      } else if (!is.matrix(res) || nrow(res) != 4L ||
+                 !all(c("sesgo_pp", "rmse_nat_pp", "rmse_reg_pp") %in% colnames(res))) {
+        list(correct = FALSE, message = "El código debe construir la matriz `resumen` con los cuatro estimadores.")
+      } else {
+        list(
+          correct = TRUE,
+          message = paste0(
+            "¡Correcto! La muestra sesgada bruta tiene un RMSE nacional de ", coma(res[2, "rmse_nat_pp"]),
+            " pp (regional ", coma(res[2, "rmse_reg_pp"]), " pp). La postestratificación directa baja el nacional a ",
+            coma(res[3, "rmse_nat_pp"]), " pp pero deja el regional en ", coma(res[3, "rmse_reg_pp"]),
+            " pp; MRP llega a ", coma(res[4, "rmse_nat_pp"]), " pp nacional y ",
+            coma(res[4, "rmse_reg_pp"]), " pp regional."
+          )
+        )
+      }
+    }
+  }
+}
+```
+
+::: {.hint exercise="mrp"}
+En `postestratificar()`, escribe `sum(N_celda[ok] * p_celda[ok]) / sum(N_celda[ok])`. En `neg_log_post_mrp()`, minimizamos la log-posterior negativa: `-sum(dbinom(y, size = n, prob = p, log = TRUE)) + 0.5 * sum(pen * par^2)`.
+:::
+
+::: {.solution exercise="mrp"}
+`sum(N_celda[ok] * p_celda[ok]) / sum(N_celda[ok])` en `postestratificar()`, y `-sum(dbinom(y, size = n, prob = p, log = TRUE)) + 0.5 * sum(pen * par^2)` en `neg_log_post_mrp()`.
+:::
+:::
+
+::::
