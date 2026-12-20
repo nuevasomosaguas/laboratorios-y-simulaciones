@@ -1,0 +1,515 @@
+---
+title: "¿Quién vigila al que vigila el bien común?"
+numero: 96
+nivel: 2
+dificultad: "Intermedio"
+duracion: "35 min"
+lectura: "[Ostrom (1990)](https://nuevasomosaguas.github.io/biblioteca.html#ostrom1990governing); [Olson (1965)](https://nuevasomosaguas.github.io/biblioteca.html#olson2020logic); [Gintis et al. (2005)](https://nuevasomosaguas.github.io/biblioteca.html#gintis2005moral); Fehr y Gächter (2002); Sigmund et al. (2010)"
+categories: [juegos y votación, modelos de agentes, equilibrios y dinámica]
+description: "Sin multas, un bien común se agota en veinte rondas. La sanción entre pares levanta la cooperación, pero los cooperadores que no vigilan la erosionan por dentro: solo una institución que sanciona también al polizón de segundo orden sostiene el común."
+page-layout: full
+# Los bloques {webr} se ejecutan en el navegador: al renderizar no hace falta ni R ni Python.
+engine: markdown
+---
+
+:::: {.laboratorio}
+
+::: {.enunciado}
+Garrett Hardin (1968) y Mancur Olson (1965) formularon la paradoja clásica de la acción colectiva: cuando un recurso es compartido y cuesta mantenerlo, cada usuario gana más explotándolo sin contribuir. Hardin concluyó que solo cabían dos salidas: privatizar el recurso o someterlo a un Estado central. En 1990, Elinor Ostrom refutó esa dicotomía estudiando comunidades reales que llevan siglos gestionando bienes comunes sin privatizarlos ni cederlos al Estado: las acequias de Valencia y Murcia, los pastos alpinos de Törbel en Suiza o las pesquerías costeras de Alanya en Turquía.
+
+Esas comunidades funcionan con reglas locales, vigilancia mutua y sanciones costosas (Ostrom, Walker y Gardner, 1992; Fehr y Gächter, 2000, 2002). Pero castigar a un infractor cuesta tiempo, dinero o conflictos, y eso abre un segundo dilema: el **polizón de segundo orden** (Boyd et al., 2003; Sigmund et al., 2010). Quien cumple la norma del recurso pero deja que otros carguen con el coste de vigilar disfruta de la disciplina sin pagarla. Además, si los infractores pueden devolver el golpe con **represalias** (Nikiforakis, 2008; Herrmann, Thöni y Gächter, 2008), vigilar sale aún más caro.
+
+El modelo simula una población de `N = 200` usuarios agrupados al azar cada ronda en `40` grupos de tamaño `n = 5` durante `250` rondas (promediando `20` réplicas). En cada ronda, cada persona recibe una dotación `c_ap = 1` y juega una de tres estrategias:
+
+* **Gorrón (`D`):** se queda su dotación, no aporta al común y no vigila.
+* **Cooperador puro (`C`, polizón de segundo orden):** aporta `c_ap = 1` al común, pero no paga por sancionar.
+* **Sancionador (`P`):** aporta `c_ap = 1` al común y participa en la vigilancia.
+
+El fondo común multiplica las aportaciones por `r = 3` y las reparte a partes iguales entre los `n = 5` miembros del grupo. Como $1 < r < n$, cada unidad aportada cuesta `1` y solo devuelve $r/n = 0{,}60$ a quien la pone: sin sanciones, gorronear da `0,40` más que cooperar en cualquier grupo. El óptimo social (todos cooperan) rinde `3,00` por persona y ronda; la tragedia (todos gorronean), `1,00`. Tras cada ronda, cada usuario se compara con un vecino al azar y lo imita con probabilidad logística $1 / [1 + \exp(-2\,(\pi_j - \pi_i))]$, más una pequeña exploración `mu = 0,015`.
+
+Comparamos seis regímenes con los mismos parámetros (`multa = 0,80`, `coste = 0,25`, `cuota = 0,15`, `multa_2 = 0,50`, `represalia = 0,75`):
+
+1. `1. Sin sanción (D, C)`: nadie castiga.
+2. `2. Pares sin 2.º orden (D, P)`: cada `P` paga `coste` por cada `D` del grupo y le impone `multa`; no existen `C`.
+3. `3. Pares con 2.º orden (D, C, P)`: misma sanción entre pares, pero con cooperadores puros `C`.
+4. `4. Fondo sin 2.º orden (D, C, P)`: cada `P` paga una cuota fija `cuota` a un guarda común que multa `multa * n_P` a cada `D`, pero no multa a `C`.
+5. `5. Institución Ostrom (D, C, P)`: mismo fondo con cuota fija `cuota`, que multa a `D` (`multa * n_P`) y también a `C` (`multa_2 * n_P`) por eludir la cuota de vigilancia.
+6. `6. Con represalia (D, C, P)`: sanción entre pares en la que cada `D` devuelve el golpe a cada `P` (paga `represalia * coste` e inflige `represalia * multa`).
+
+**Tu tarea.**
+
+1. Completa `pago_bien_comun(es_coop, r, c_ap)` para calcular la matriz de pagos antes de sanciones: dotación `c_ap`, más el reparto igualitario `(r * c_ap * n_coop) / ncol(es_coop)`, menos la aportación `c_ap * es_coop`.
+2. Completa `sancion_institucion(pago, es_D, es_C, es_P, multa, cuota, multa_2)`: resta la cuota fija `cuota` a cada `P`, la multa `multa * n_P` a cada `D` y la multa de segundo orden `multa_2 * n_P` a cada `C`.
+3. Ejecuta el bloque y lee la tabla `resumen` y los dos gráficos. Compara la ronda `20` con el tramo final (`201–250`) en los seis regímenes, y compara el pago neto de arranque (`rondas 1–5`) con el de largo plazo (`rondas 201–250`).
+4. Cambia `multa <- 0.8` por `multa <- 0.3` (sanción simbólica) y ejecuta; luego devuelve `multa <- 0.8` y cambia `cuota <- 0.15` por `cuota <- 0.60` (institución cara). ¿Qué ocurre con `2. Pares sin 2.º orden` y `5. Institución Ostrom` en cada caso? Después devuélvelos a `0.8` y `0.15`.
+
+::: {.callout-note collapse="true"}
+## Qué está pasando
+
+Sin reglas de sanción (`1. Sin sanción`), la tragedia de Hardin y Olson se cumple al pie de la letra: la cooperación cae del 50% inicial al **2,1%** en la ronda 20 y se queda en el **2,0%** final (solo ruido de exploración), con un pago neto medio de **1,041**, apenas por encima de la tragedia pura (`1,000`) y lejos del óptimo social (`3,000`).
+
+Al añadir sanción entre pares sin polizones de segundo orden (`2. Pares sin 2.º orden`), basta un sancionador en el grupo para que la multa (`0,80`) supere la tentación de defraudar (`0,40`). En la media poblacional, la barrera crítica de sancionadores es $p_P^* = c(1 - r/n)/[(n - 1)\,\text{multa}] = 0{,}40 / 3{,}20 = 0{,}125$. Al partir por encima (50%), la cooperación salta al **99,3%** en la ronda 20 y se mantiene en el **99,2%**. Como apenas quedan gorrones que castigar, el coste efectivo de vigilancia desaparece y el pago neto sube de **1,826** al inicio hasta **2,954** al final.
+
+El cuadro cambia en cuanto entran los cooperadores puros `C`:
+
+* **`3. Pares con 2.º orden`:** arranca con fuerza (llega al **85,5%** en la ronda 20), pero cada vez que reaparece algún gorrón por error, `C` cobra `coste * n_D` más que `P`. Esa ventaja silenciosa erosiona a los sancionadores poco a poco (`P_fin = 14,5%`, `C_fin = 22,2%`) y la cooperación acaba cayendo al **36,7%** (`pago_fin = 1,713`), con desplome progresivo conforme pasan las rondas.
+* **`4. Fondo sin 2.º orden`:** es el giro que demuestran Sigmund et al. (2010). Pagar una cuota fija a un guarda sin multar a quien elude la cuota funciona al principio mejor que nada (**95,1%** en la ronda 20), pero colapsa mucho antes y más a fondo que la sanción entre pares (**2,4%** final, `pago_fin = 1,014`). Cuando ya no hay gorrones, el sancionador entre pares deja de gastar (`coste * 0 = 0`), mientras que el financiador del fondo sigue pagando `cuota = 0,15` cada ronda frente a `C`, que disfruta gratis. Así `C` expulsa rápido a `P` y deja el común indefenso ante `D`.
+* **`5. Institución Ostrom`:** cerrar el gorroneo de segundo orden con `multa_2 = 0,50` cambia el equilibrio. En las cinco primeras rondas paga el peaje más caro de todos (`pago_ini = 1,732`, incluso por debajo del **1,756** sin sanción, porque multa a la vez a `D` y a `C` y cobra cuota), pero alcanza el **99,6%** en la ronda 20 y se sostiene en el **99,5%** (`P_fin = 98,9%`). Su pago neto a largo plazo llega a **2,814**, muy cerca del techo `3,000 − 0,15 = 2,850` que queda tras descontar la cuota de vigilancia.
+* **`6. Con represalia`:** cuando los infractores devuelven el golpe (`represalia = 0,75`), sancionar convierte a `P` en el blanco más caro del grupo frente a `C`, que mira para otro lado. Los sancionadores desaparecen en pocas rondas (6,5% de cooperación en la ronda 20, **1,9%** al final) y el pago neto cae a **1,000**, peor que sin sanción.
+
+El paso 4 muestra las dos fronteras que separan una institución viable de una fallida:
+
+* Con `multa <- 0.3`, la sanción cae por debajo del beneficio privado de defraudar (`0,40`), y el umbral crítico sube a `0,40 / 1,20 = 33,3%`. Todos los regímenes colapsan entre el **0,9%** y el **2,3%** (`pago_fin` entre **0,998** y **1,032**), incluido `2. Pares sin 2.º orden` (`pago_ini = 1,252`, por debajo de `1,756` sin sanción) y `5. Institución Ostrom` (**2,3%**). Una multa simbólica destruye bienestar sin disuadir.
+* Con `cuota <- 0.60`, mantener el aparato de vigilancia cuesta tanto que ahoga al propio fondo: `4. Fondo sin 2.º orden` ni siquiera despega (7,4% en la ronda 20, **2,0%** final), y `5. Institución Ostrom` pierde casi la mitad de las réplicas, cayendo al **55,6%** de cooperación y **1,758** de pago neto (`pago_ini = 1,432`).
+
+Los experimentos confirman cada pieza de este mecanismo. Ostrom, Walker y Gardner (1992) probaron que la comunicación y las reglas acordadas por los propios usuarios superan con holgura a las sanciones impuestas sin consenso. Fehr y Gächter (2000, 2002) documentaron que la cooperación se desploma sin castigo y remonta con castigo costoso incluso entre desconocidos que nunca repiten grupo. Gächter, Renner y Sefton (2008) compararon sesiones de 10 y 50 rondas y hallaron el mismo cruce de horizonte que muestran nuestras barras: en 10 rondas el coste de multar come las ganancias, mientras en 50 rondas la amenaza casi no se usa y el pago neto supera con claridad al régimen sin castigo. Por último, Herrmann, Thöni y Gächter (2008) midieron el castigo antisocial en 16 ciudades y comprobaron que, en sociedades con normas cívicas débiles y bajo Estado de derecho, las represalias contra cooperadores anulan casi por completo la ganancia de la sanción. El mecanismo enlaza con la cooperación entre parientes de [*¿Por qué vivir entre parientes no basta para el altruismo?*](../94-vivir-entre-parientes-no-basta/) y con el riesgo de que una multa mal diseñada desplace la norma moral en [*Una multa es un precio*](../48-una-multa-es-un-precio/).
+
+Boyd, R., Gintis, H., Bowles, S. y Richerson, P. J. (2003). The evolution of altruistic punishment. *Proceedings of the National Academy of Sciences*, 100(6), 3531–3535.
+
+Fehr, E. y Gächter, S. (2000). Cooperation and punishment in public goods experiments. *American Economic Review*, 90(4), 980–994.
+
+Fehr, E. y Gächter, S. (2002). Altruistic punishment in humans. *Nature*, 415(6868), 137–140.
+
+Gächter, S., Renner, E. y Sefton, M. (2008). The long-run benefits of punishment. *Science*, 322(5907), 1510.
+
+Gintis, H., Bowles, S., Boyd, R. y Fehr, E. (eds.) (2005). *Moral Sentiments and Material Interests: The Foundations of Cooperation in Economic Life*. Cambridge, MA: The MIT Press.
+
+Hardin, G. (1968). The tragedy of the commons. *Science*, 162(3859), 1243–1248.
+
+Herrmann, B., Thöni, C. y Gächter, S. (2008). Antisocial punishment across societies. *Science*, 319(5868), 1362–1367.
+
+Nikiforakis, N. (2008). Punishment and counter-punishment in public good games: Can we really govern ourselves? *Journal of Public Economics*, 92(1–2), 91–112.
+
+Olson, M. (1965). *The Logic of Collective Action: Public Goods and the Theory of Groups*. Cambridge, MA: Harvard University Press.
+
+Ostrom, E. (1990). *Governing the Commons: The Evolution of Institutions for Collective Action*. Cambridge: Cambridge University Press.
+
+Ostrom, E., Walker, J. y Gardner, R. (1992). Covenants with and without a sword: Self-governance is possible. *American Political Science Review*, 86(2), 404–417.
+
+Sigmund, K., De Silva, H., Traulsen, A. y Hauert, C. (2010). Social learning promotes institutions for governing the commons. *Nature*, 466(7308), 861–863.
+:::
+:::
+
+::: {.ejercicio}
+```{webr}
+#| exercise: comunes
+#| caption: "Tu código"
+set.seed(1990)
+
+n <- 5L
+r <- 3
+c_ap <- 1
+multa <- 0.8
+coste <- 0.25
+cuota <- 0.15
+multa_2 <- 0.5
+represalia <- 0.75
+
+# 1. Pago base del bien común para cada persona de cada grupo (matriz G x n):
+#    dotación c_ap + reparto igualitario del fondo multiplicado por r - aportación de quien coopera
+pago_bien_comun <- function(es_coop, r, c_ap) {
+  n_coop <- rowSums(es_coop)
+  ______
+}
+
+# Sanción entre pares: cada P paga `coste` por cada D, cada D pierde `multa` por cada P
+sancion_pares <- function(pago, es_D, es_P, multa, coste) {
+  n_D <- rowSums(es_D)
+  n_P <- rowSums(es_P)
+  pago - es_D * (multa * n_P) - es_P * (coste * n_D)
+}
+
+# 2. Institución de Ostrom: cada P paga `cuota` fija al fondo comunal, que multa
+#    a los gorrones D (`multa * n_P`) y a los polizones de 2.º orden C (`multa_2 * n_P`)
+sancion_institucion <- function(pago, es_D, es_C, es_P, multa, cuota, multa_2) {
+  n_P <- rowSums(es_P)
+  ______
+}
+
+pagos_grupos <- function(M, modo) {
+  es_D <- M == "D"
+  es_C <- M == "C"
+  es_P <- M == "P"
+  pago <- pago_bien_comun(es_C | es_P, r, c_ap)
+
+  if (modo == "pares") {
+    pago <- sancion_pares(pago, es_D, es_P, multa, coste)
+  } else if (modo == "fondo_sin_2") {
+    n_P <- rowSums(es_P)
+    pago <- pago - es_P * cuota - es_D * (multa * n_P)
+  } else if (modo == "institucion") {
+    pago <- sancion_institucion(pago, es_D, es_C, es_P, multa, cuota, multa_2)
+  } else if (modo == "represalia") {
+    n_D <- rowSums(es_D)
+    n_P <- rowSums(es_P)
+    pago <- sancion_pares(pago, es_D, es_P, multa, coste) -
+      es_P * (represalia * multa * n_D) - es_D * (represalia * coste * n_P)
+  }
+  pago
+}
+
+simular <- function(modo, p_ini, N = 200L, rondas = 250L, beta_sel = 2.0, mu = 0.015) {
+  est_validas <- names(p_ini)[p_ini > 0]
+  conteos <- round(N * p_ini)
+  conteos[1] <- N - sum(conteos[-1])
+  est <- rep(names(p_ini), times = conteos)
+
+  hist_coop <- hist_C <- hist_P <- hist_pago <- numeric(rondas)
+  G <- N %/% n
+
+  for (t in seq_len(rondas)) {
+    ord <- sample.int(N)
+    M <- matrix(est[ord], nrow = G, ncol = n)
+    pagos <- numeric(N)
+    pagos[ord] <- as.vector(pagos_grupos(M, modo))
+
+    hist_C[t]    <- mean(est == "C")
+    hist_P[t]    <- mean(est == "P")
+    hist_coop[t] <- hist_C[t] + hist_P[t]
+    hist_pago[t] <- mean(pagos)
+
+    modelo <- sample.int(N)
+    cambia <- runif(N) < 1 / (1 + exp(-beta_sel * (pagos[modelo] - pagos)))
+    est[cambia] <- est[modelo[cambia]]
+
+    expl <- runif(N) < mu
+    if (any(expl)) est[expl] <- sample(est_validas, sum(expl), replace = TRUE)
+  }
+  list(coop = hist_coop, C = hist_C, P = hist_P, pago = hist_pago)
+}
+
+escenarios <- list(
+  "1. Sin sanción (D, C)"           = list(modo = "sin_sancion", p = c(D = 0.50, C = 0.50, P = 0.00)),
+  "2. Pares sin 2.º orden (D, P)"    = list(modo = "pares",       p = c(D = 0.50, C = 0.00, P = 0.50)),
+  "3. Pares con 2.º orden (D, C, P)" = list(modo = "pares",       p = c(D = 0.40, C = 0.30, P = 0.30)),
+  "4. Fondo sin 2.º orden (D, C, P)" = list(modo = "fondo_sin_2", p = c(D = 0.40, C = 0.30, P = 0.30)),
+  "5. Institución Ostrom (D, C, P)" = list(modo = "institucion", p = c(D = 0.40, C = 0.30, P = 0.30)),
+  "6. Con represalia (D, C, P)"     = list(modo = "represalia",  p = c(D = 0.40, C = 0.30, P = 0.30))
+)
+
+reps <- 20L
+rondas <- 250L
+series <- lapply(escenarios, function(sc) {
+  out <- replicate(reps, simular(sc$modo, sc$p, rondas = rondas), simplify = FALSE)
+  list(
+    coop = rowMeans(sapply(out, `[[`, "coop")),
+    C    = rowMeans(sapply(out, `[[`, "C")),
+    P    = rowMeans(sapply(out, `[[`, "P")),
+    pago = rowMeans(sapply(out, `[[`, "pago"))
+  )
+})
+
+resumen <- do.call(rbind, lapply(series, function(s) {
+  c(
+    coop_r20 = s$coop[20],
+    coop_fin = mean(s$coop[201:250]),
+    C_fin    = mean(s$C[201:250]),
+    P_fin    = mean(s$P[201:250]),
+    pago_ini = mean(s$pago[1:5]),
+    pago_fin = mean(s$pago[201:250])
+  )
+}))
+
+par(mfrow = c(1, 2), mar = c(4.6, 4.2, 3.0, 1.0))
+
+eje_t <- seq_len(rondas)
+cols <- c("grey55", "#2980b9", "#e67e22", "#8e44ad", "#1e8449", "#c0392b")
+ltys <- c(2, 2, 1, 1, 1, 1)
+plot(eje_t, series[[5]]$coop, type = "l", lwd = 2.4, col = cols[5],
+     ylim = c(0, 1.05), xlab = "Ronda", ylab = "Proporción de cooperadores (C + P)",
+     main = "Cooperación: auge y erosión de 2.º orden", cex.main = 1.0)
+for (k in c(1, 2, 3, 4, 6)) {
+  lines(eje_t, series[[k]]$coop, lwd = 2, col = cols[k], lty = ltys[k])
+}
+lines(eje_t, series[[5]]$coop, lwd = 2.4, col = cols[5])
+legend("topright", inset = c(0.01, 0.08),
+       c("1. Sin sanción", "2. Pares sin 2.º orden", "3. Pares con 2.º orden",
+         "4. Fondo sin 2.º orden", "5. Institución Ostrom", "6. Con represalia"),
+       col = cols, lty = ltys, lwd = c(2, 2, 2, 2, 2.4, 2), bty = "n", cex = 0.70)
+
+mat_pago <- rbind(
+  "Rondas 1–5"     = resumen[, "pago_ini"],
+  "Rondas 201–250" = resumen[, "pago_fin"]
+)
+bp <- barplot(mat_pago, beside = TRUE, col = c("#95a5a6", "#1e8449"), border = NA,
+              ylim = c(0, 3.85), names.arg = rep("", ncol(mat_pago)),
+              ylab = "Pago neto medio", main = "Pago neto: corto frente a largo plazo",
+              cex.main = 1.0)
+axis(1, at = colMeans(bp), tick = FALSE, line = 0.2, cex.axis = 0.70,
+     labels = c("1. Sin\nsanc.", "2. Pares\n(D,P)", "3. Pares\n(D,C,P)",
+                "4. Fondo\nsin 2.º", "5. Inst.\nOstrom", "6. Repre-\nsalia"))
+abline(h = c(c_ap, r * c_ap), lty = c(3, 2), col = c("#c0392b", "grey45"))
+legend("topleft", c("Óptimo (3,0)", "Tragedia (1,0)"),
+       lty = c(2, 3), col = c("grey45", "#c0392b"), bty = "n", cex = 0.72)
+legend("topright", c("Rondas 1–5", "Rondas 201–250"),
+       fill = c("#95a5a6", "#1e8449"), border = NA, bty = "n", cex = 0.72)
+
+round(resumen, 3)
+```
+
+```{webr}
+#| exercise: comunes
+#| solution: true
+set.seed(1990)
+
+n <- 5L
+r <- 3
+c_ap <- 1
+multa <- 0.8
+coste <- 0.25
+cuota <- 0.15
+multa_2 <- 0.5
+represalia <- 0.75
+
+pago_bien_comun <- function(es_coop, r, c_ap) {
+  n_coop <- rowSums(es_coop)
+  c_ap + (r * c_ap * n_coop) / ncol(es_coop) - c_ap * es_coop
+}
+
+sancion_pares <- function(pago, es_D, es_P, multa, coste) {
+  n_D <- rowSums(es_D)
+  n_P <- rowSums(es_P)
+  pago - es_D * (multa * n_P) - es_P * (coste * n_D)
+}
+
+sancion_institucion <- function(pago, es_D, es_C, es_P, multa, cuota, multa_2) {
+  n_P <- rowSums(es_P)
+  pago - es_P * cuota - es_D * (multa * n_P) - es_C * (multa_2 * n_P)
+}
+
+pagos_grupos <- function(M, modo) {
+  es_D <- M == "D"
+  es_C <- M == "C"
+  es_P <- M == "P"
+  pago <- pago_bien_comun(es_C | es_P, r, c_ap)
+
+  if (modo == "pares") {
+    pago <- sancion_pares(pago, es_D, es_P, multa, coste)
+  } else if (modo == "fondo_sin_2") {
+    n_P <- rowSums(es_P)
+    pago <- pago - es_P * cuota - es_D * (multa * n_P)
+  } else if (modo == "institucion") {
+    pago <- sancion_institucion(pago, es_D, es_C, es_P, multa, cuota, multa_2)
+  } else if (modo == "represalia") {
+    n_D <- rowSums(es_D)
+    n_P <- rowSums(es_P)
+    pago <- sancion_pares(pago, es_D, es_P, multa, coste) -
+      es_P * (represalia * multa * n_D) - es_D * (represalia * coste * n_P)
+  }
+  pago
+}
+
+simular <- function(modo, p_ini, N = 200L, rondas = 250L, beta_sel = 2.0, mu = 0.015) {
+  est_validas <- names(p_ini)[p_ini > 0]
+  conteos <- round(N * p_ini)
+  conteos[1] <- N - sum(conteos[-1])
+  est <- rep(names(p_ini), times = conteos)
+
+  hist_coop <- hist_C <- hist_P <- hist_pago <- numeric(rondas)
+  G <- N %/% n
+
+  for (t in seq_len(rondas)) {
+    ord <- sample.int(N)
+    M <- matrix(est[ord], nrow = G, ncol = n)
+    pagos <- numeric(N)
+    pagos[ord] <- as.vector(pagos_grupos(M, modo))
+
+    hist_C[t]    <- mean(est == "C")
+    hist_P[t]    <- mean(est == "P")
+    hist_coop[t] <- hist_C[t] + hist_P[t]
+    hist_pago[t] <- mean(pagos)
+
+    modelo <- sample.int(N)
+    cambia <- runif(N) < 1 / (1 + exp(-beta_sel * (pagos[modelo] - pagos)))
+    est[cambia] <- est[modelo[cambia]]
+
+    expl <- runif(N) < mu
+    if (any(expl)) est[expl] <- sample(est_validas, sum(expl), replace = TRUE)
+  }
+  list(coop = hist_coop, C = hist_C, P = hist_P, pago = hist_pago)
+}
+
+escenarios <- list(
+  "1. Sin sanción (D, C)"           = list(modo = "sin_sancion", p = c(D = 0.50, C = 0.50, P = 0.00)),
+  "2. Pares sin 2.º orden (D, P)"    = list(modo = "pares",       p = c(D = 0.50, C = 0.00, P = 0.50)),
+  "3. Pares con 2.º orden (D, C, P)" = list(modo = "pares",       p = c(D = 0.40, C = 0.30, P = 0.30)),
+  "4. Fondo sin 2.º orden (D, C, P)" = list(modo = "fondo_sin_2", p = c(D = 0.40, C = 0.30, P = 0.30)),
+  "5. Institución Ostrom (D, C, P)" = list(modo = "institucion", p = c(D = 0.40, C = 0.30, P = 0.30)),
+  "6. Con represalia (D, C, P)"     = list(modo = "represalia",  p = c(D = 0.40, C = 0.30, P = 0.30))
+)
+
+reps <- 20L
+rondas <- 250L
+series <- lapply(escenarios, function(sc) {
+  out <- replicate(reps, simular(sc$modo, sc$p, rondas = rondas), simplify = FALSE)
+  list(
+    coop = rowMeans(sapply(out, `[[`, "coop")),
+    C    = rowMeans(sapply(out, `[[`, "C")),
+    P    = rowMeans(sapply(out, `[[`, "P")),
+    pago = rowMeans(sapply(out, `[[`, "pago"))
+  )
+})
+
+resumen <- do.call(rbind, lapply(series, function(s) {
+  c(
+    coop_r20 = s$coop[20],
+    coop_fin = mean(s$coop[201:250]),
+    C_fin    = mean(s$C[201:250]),
+    P_fin    = mean(s$P[201:250]),
+    pago_ini = mean(s$pago[1:5]),
+    pago_fin = mean(s$pago[201:250])
+  )
+}))
+
+par(mfrow = c(1, 2), mar = c(4.6, 4.2, 3.0, 1.0))
+
+eje_t <- seq_len(rondas)
+cols <- c("grey55", "#2980b9", "#e67e22", "#8e44ad", "#1e8449", "#c0392b")
+ltys <- c(2, 2, 1, 1, 1, 1)
+plot(eje_t, series[[5]]$coop, type = "l", lwd = 2.4, col = cols[5],
+     ylim = c(0, 1.05), xlab = "Ronda", ylab = "Proporción de cooperadores (C + P)",
+     main = "Cooperación: auge y erosión de 2.º orden", cex.main = 1.0)
+for (k in c(1, 2, 3, 4, 6)) {
+  lines(eje_t, series[[k]]$coop, lwd = 2, col = cols[k], lty = ltys[k])
+}
+lines(eje_t, series[[5]]$coop, lwd = 2.4, col = cols[5])
+legend("topright", inset = c(0.01, 0.08),
+       c("1. Sin sanción", "2. Pares sin 2.º orden", "3. Pares con 2.º orden",
+         "4. Fondo sin 2.º orden", "5. Institución Ostrom", "6. Con represalia"),
+       col = cols, lty = ltys, lwd = c(2, 2, 2, 2, 2.4, 2), bty = "n", cex = 0.70)
+
+mat_pago <- rbind(
+  "Rondas 1–5"     = resumen[, "pago_ini"],
+  "Rondas 201–250" = resumen[, "pago_fin"]
+)
+bp <- barplot(mat_pago, beside = TRUE, col = c("#95a5a6", "#1e8449"), border = NA,
+              ylim = c(0, 3.85), names.arg = rep("", ncol(mat_pago)),
+              ylab = "Pago neto medio", main = "Pago neto: corto frente a largo plazo",
+              cex.main = 1.0)
+axis(1, at = colMeans(bp), tick = FALSE, line = 0.2, cex.axis = 0.70,
+     labels = c("1. Sin\nsanc.", "2. Pares\n(D,P)", "3. Pares\n(D,C,P)",
+                "4. Fondo\nsin 2.º", "5. Inst.\nOstrom", "6. Repre-\nsalia"))
+abline(h = c(c_ap, r * c_ap), lty = c(3, 2), col = c("#c0392b", "grey45"))
+legend("topleft", c("Óptimo (3,0)", "Tragedia (1,0)"),
+       lty = c(2, 3), col = c("grey45", "#c0392b"), bty = "n", cex = 0.72)
+legend("topright", c("Rondas 1–5", "Rondas 201–250"),
+       fill = c("#95a5a6", "#1e8449"), border = NA, bty = "n", cex = 0.72)
+
+round(resumen, 3)
+```
+
+```{webr}
+#| exercise: comunes
+#| check: true
+e <- .envir_result
+f_com <- get0("pago_bien_comun", envir = e)
+f_ins <- get0("sancion_institucion", envir = e)
+res   <- get0("resumen", envir = e)
+coma  <- function(x, d = 3) format(round(x, d), nsmall = d, decimal.mark = ",")
+pct   <- function(x, d = 1) paste0(format(round(100 * x, d), nsmall = d, decimal.mark = ","), "%")
+eq    <- function(a, b) isTRUE(all.equal(unname(a), unname(b), tolerance = 1e-8))
+
+m_coop <- rbind(
+  c(TRUE,  TRUE,  FALSE, FALSE, FALSE),
+  c(TRUE,  TRUE,  TRUE,  TRUE,  FALSE)
+)
+esp_com <- rbind(
+  c(1.2, 1.2, 2.2, 2.2, 2.2),
+  c(2.4, 2.4, 2.4, 2.4, 3.4)
+)
+esp_com_c2 <- 2 * esp_com
+
+M_test <- rbind(
+  c("D", "C", "P", "P", "D"),
+  c("D", "C", "C", "D", "D"),
+  c("P", "P", "P", "C", "D")
+)
+es_D <- M_test == "D"
+es_C <- M_test == "C"
+es_P <- M_test == "P"
+p_base <- matrix(10, nrow = 3, ncol = 5)
+esp_ins <- rbind(
+  c(10 - 1.6, 10 - 1.0, 10 - 0.15, 10 - 0.15, 10 - 1.6),
+  c(10,       10,       10,        10,        10),
+  c(10 - 0.15, 10 - 0.15, 10 - 0.15, 10 - 1.5, 10 - 2.4)
+)
+
+ok_mat <- function(x, nr, nc) {
+  is.matrix(x) && is.numeric(x) && identical(dim(x), c(nr, nc)) && !anyNA(x)
+}
+
+if (!is.function(f_com) || !is.function(f_ins)) {
+  list(correct = FALSE, message = "No encuentro pago_bien_comun() o sancion_institucion() en tu código.")
+} else {
+  pc1 <- tryCatch(f_com(m_coop, r = 3, c_ap = 1), error = function(err) NULL)
+  pc2 <- tryCatch(f_com(m_coop, r = 3, c_ap = 2), error = function(err) NULL)
+
+  if (is.numeric(pc1) && is.null(dim(pc1)) && length(pc1) == nrow(m_coop) &&
+      eq(pc1, 1 + (3 * rowSums(m_coop)) / 5)) {
+    list(correct = FALSE, message = "pago_bien_comun() devolvió un vector por grupo en vez de una matriz por persona: falta restar la aportación de quien coopera (`- c_ap * es_coop`).")
+  } else if (!ok_mat(pc1, 2L, 5L) || !ok_mat(pc2, 2L, 5L)) {
+    list(correct = FALSE, message = "pago_bien_comun() debe devolver una matriz numérica con las mismas dimensiones que es_coop y sin NA.")
+  } else if (eq(pc1, esp_com - 1)) {
+    list(correct = FALSE, message = "En pago_bien_comun(), falta sumar la dotación inicial `c_ap` antes de restar la aportación de quien coopera.")
+  } else if (eq(pc1, esp_com + m_coop)) {
+    list(correct = FALSE, message = "En pago_bien_comun(), a quien coopera hay que restarle su aportación (`- c_ap * es_coop`).")
+  } else if (eq(pc1, esp_com + 2 * m_coop)) {
+    list(correct = FALSE, message = "Has sumado la aportación a quien coopera en vez de restarla: usa `- c_ap * es_coop`.")
+  } else if (eq(pc1, 1 + (3 * rowSums(m_coop)) / 2 - m_coop)) {
+    list(correct = FALSE, message = "El fondo se reparte entre los `ncol(es_coop)` miembros de cada grupo, no entre los `nrow(es_coop)` grupos.")
+  } else if (eq(pc1, 1 + rowSums(m_coop) / 5 - m_coop)) {
+    list(correct = FALSE, message = "Falta multiplicar las aportaciones del grupo por el multiplicador `r` antes de dividir entre `ncol(es_coop)`.")
+  } else if (eq(pc1, 1 + (3 * sum(m_coop)) / 5 - m_coop)) {
+    list(correct = FALSE, message = "Cada grupo reparte solo sus propias aportaciones (`n_coop = rowSums(es_coop)`), no la suma de toda la población.")
+  } else if (!eq(pc1, esp_com) || !eq(pc2, esp_com_c2)) {
+    list(correct = FALSE, message = "Revisa pago_bien_comun(): cada persona recibe la dotación `c_ap`, el reparto `(r * c_ap * n_coop) / ncol(es_coop)` y paga `c_ap` si coopera.")
+  } else {
+    pi1 <- tryCatch(f_ins(p_base, es_D, es_C, es_P, multa = 0.8, cuota = 0.15, multa_2 = 0.5),
+                    error = function(err) NULL)
+    if (!ok_mat(pi1, 3L, 5L)) {
+      list(correct = FALSE, message = "sancion_institucion() debe devolver una matriz numérica con las mismas dimensiones que pago y sin NA.")
+    } else if (eq(pi1, esp_ins + es_P * 0.15)) {
+      list(correct = FALSE, message = "En sancion_institucion(), cada miembro `P` debe pagar la cuota fija `- es_P * cuota` para sostener el fondo.")
+    } else if (eq(pi1, esp_ins + es_P * 0.15 - es_P * (0.15 * rowSums(es_D)))) {
+      list(correct = FALSE, message = "La cuota del fondo es fija por ronda (`es_P * cuota`), no proporcional al número de gorrones `n_D`.")
+    } else if (eq(pi1, esp_ins + es_C * (0.5 * rowSums(es_P)))) {
+      list(correct = FALSE, message = "En sancion_institucion(), falta multar al polizón de segundo orden `C` (`- es_C * (multa_2 * n_P)`): sin eso la institución coincide con el fondo que colapsa.")
+    } else if (eq(pi1, esp_ins + es_D * (0.8 * rowSums(es_P)))) {
+      list(correct = FALSE, message = "En sancion_institucion(), falta multar a los gorrones `D` (`- es_D * (multa * n_P)`).")
+    } else if (eq(pi1, p_base - es_P * 0.15 - es_D * (0.5 * rowSums(es_P)) - es_C * (0.8 * rowSums(es_P)))) {
+      list(correct = FALSE, message = "Has intercambiado `multa` y `multa_2`: los gorrones `D` reciben `multa * n_P` y los polizones de segundo orden `C` reciben `multa_2 * n_P`.")
+    } else if (eq(pi1, p_base - es_P * 0.15 - es_D * 0.8 - es_C * 0.5)) {
+      list(correct = FALSE, message = "Las multas del fondo dependen del número de financiadores `n_P` del grupo (`multa * n_P` y `multa_2 * n_P`): si `n_P == 0`, nadie multa.")
+    } else if (eq(pi1, p_base + es_P * 0.15 + es_D * (0.8 * rowSums(es_P)) + es_C * (0.5 * rowSums(es_P)))) {
+      list(correct = FALSE, message = "La cuota y las multas se restan de `pago`, no se suman.")
+    } else if (!eq(pi1, esp_ins)) {
+      list(correct = FALSE, message = "Revisa sancion_institucion(): resta `es_P * cuota`, `es_D * (multa * n_P)` y `es_C * (multa_2 * n_P)` sobre `pago`.")
+    } else if (!is.matrix(res) || nrow(res) != 6L ||
+               !all(c("coop_r20", "coop_fin", "pago_ini", "pago_fin") %in% colnames(res))) {
+      list(correct = FALSE, message = "La simulación debe generar la matriz `resumen` con los seis escenarios completos.")
+    } else {
+      list(
+        correct = TRUE,
+        message = paste0(
+          "¡Correcto! Sin sanción, la cooperación muere en el ", pct(res[1, "coop_fin"]),
+          " (pago ", coma(res[1, "pago_fin"]), "). Con polizones de 2.º orden, la sanción entre pares cae al ",
+          pct(res[3, "coop_fin"]), " y el fondo sin 2.º orden al ", pct(res[4, "coop_fin"]),
+          ", mientras la institución de Ostrom queda en el ", pct(res[5, "coop_fin"]),
+          " (pago neto ", coma(res[5, "pago_fin"]), ")."
+        )
+      )
+    }
+  }
+}
+```
+
+::: {.hint exercise="comunes"}
+En `pago_bien_comun()`, R alinea por filas al operar un vector de longitud `nrow(es_coop)` con una matriz `es_coop`: escribe `c_ap + (r * c_ap * n_coop) / ncol(es_coop) - c_ap * es_coop`. En `sancion_institucion()`, imita la forma de `sancion_pares()` pero con cuota fija para `P` y dos multas proporcionales a `n_P` (para `D` y para `C`).
+:::
+
+::: {.solution exercise="comunes"}
+`c_ap + (r * c_ap * n_coop) / ncol(es_coop) - c_ap * es_coop` en `pago_bien_comun()`, y `pago - es_P * cuota - es_D * (multa * n_P) - es_C * (multa_2 * n_P)` en `sancion_institucion()`.
+:::
+:::
+
+::::
