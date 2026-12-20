@@ -1,0 +1,597 @@
+---
+title: "¿Por qué el ADN que no heredaste predice tus estudios?"
+numero: 100
+nivel: 3
+dificultad: "Avanzado"
+duracion: "40 min"
+lectura: "[Howe et al. (2022)](https://nuevasomosaguas.github.io/biblioteca.html#howe2022withinsibship); [Mills, Barban y Tropf (2020)](https://nuevasomosaguas.github.io/biblioteca.html#mills2020introduction); [Kong et al. (2018)](https://nuevasomosaguas.github.io/biblioteca.html#plomin2018blueprint); Young et al. (2019); Price et al. (2006)"
+categories: [biología, inferencia causal, estadística]
+description: "Un GWAS estándar confunde efectos genéticos directos con estratificación poblacional, crianza genética y emparejamiento selectivo. Los componentes principales corrigen la geografía, pero solo comparar hermanos o tríos aísla el efecto directo."
+page-layout: full
+# Los bloques {webr} se ejecutan en el navegador: al renderizar no hace falta ni R ni Python.
+engine: markdown
+---
+
+:::: {.laboratorio}
+
+::: {.enunciado}
+En 2018, Augustine Kong y su equipo analizaron tríos de padres e hijos en Islandia y hallaron algo desconcertante: los alelos que los padres **no transmitieron** al hijo predecían sus años de estudio, con un efecto cercano al **30%** (`29,9%`) del efecto de los alelos que sí heredó. Cuatro años después, Laurence J. Howe y el Within Family Consortium (2022) compararon estudios de asociación genómica estándar (GWAS) con comparaciones **entre hermanos** sobre **178.086 hermanos** de 19 cohortes y 25 rasgos. Para marcadores moleculares como el colesterol LDL, ambas estimaciones coincidían. Para los años de estudio, el efecto estimado se encogió casi a la mitad al comparar hermanos dentro de la misma familia (y también bajó cerca de un 18% en capacidad cognitiva y un 10% en estatura). ¿Qué está absorbiendo un GWAS poblacional que desaparece al comparar hermanos?
+
+Un GWAS estándar corre una regresión del rasgo $Y$ sobre el número de copias $G \in \{0, 1, 2\}$ de una variante genética en individuos no emparentados. El problema es que la correlación entre $G$ e $Y$ mezcla el efecto biológico directo ($\beta_{\text{dir}}$) con tres sesgos demográficos y familiares (Young et al., 2019; Mills, Barban y Tropf, 2020):
+
+1. **Estratificación poblacional.** Si dos subpoblaciones ($S_i \in \{0, 1\}$) difieren a la vez en la frecuencia de un alelo y en el rasgo medio ($\delta_{\text{est}} \neq 0$), el GWAS inventa una asociación aunque $\beta_{\text{dir}} = 0$. Hamer y Sirota (2000) lo bautizaron como el *gen de los palillos*: en una muestra mezclada, cualquier variante más frecuente en Asia parecerá «causar» comer con palillos. El remedio estándar (Price et al., 2006) añade como control los primeros **componentes principales (PCA)** de decenas de marcadores neutros del genoma, que reconstruyen la ascendencia.
+2. **Crianza genética (*genetic nurture*).** Los genes de los padres ($G_{m,i} + G_{f,i}$) moldean el ambiente del hogar ($\beta_{\text{cria}} > 0$): libros, ingresos, hábitos de salud o apoyo escolar. Como el hijo hereda la mitad de los alelos de sus padres, su genotipo $G_{ij}$ corre en paralelo con el hogar que crearon. Si llamamos $G_{ij}^{\text{NT}} = G_{m,i} + G_{f,i} - G_{ij}$ a los alelos parentales **no transmitidos**, entonces $G_{m,i} + G_{f,i} = G_{ij} + G_{ij}^{\text{NT}}$, y la regresión de tríos $Y_{i1} \sim G_{i1} + G_{i1}^{\text{NT}} + \text{PC}_1$ separa el efecto directo del indirecto:
+   $$\hat\beta_{\text{trío}} = \hat\beta_{\text{T}} - \hat\beta_{\text{NT}} \approx \beta_{\text{dir}}, \qquad \hat\beta_{\text{NT}} \approx \beta_{\text{cria}}.$$
+3. **Emparejamiento selectivo.** Si los progenitores eligen pareja parecida en el rasgo ($r_{\text{pareja}} > 0$), las variantes de la madre en un locus se correlacionan con los otros loci causales del padre ($A^{\text{fondo}}$). Ese desequilibrio entre cromosomas infla el GWAS poblacional (con o sin PCA) y hace que incluso los alelos no transmitidos predigan el rasgo del hijo sin que exista crianza genética.
+
+La simulación genera `n_fam = 8.000` familias con madre, padre y dos hermanos completos ($j \in \{1, 2\}$), más `40` marcadores neutros para extraer $\text{PC}_1$ y `12` loci causales de fondo. Cada progenitor con genotipo $g \in \{0, 1, 2\}$ transmite un alelo ($0$ o $1$) con probabilidad $g / 2$ (lotería mendeliana independiente en cada hijo). El rasgo de cada hermano sigue:
+
+$$Y_{ij} = \beta_{\text{dir}}\,G_{ij} + \beta_{\text{cria}}\,(G_{m,i} + G_{f,i}) + \delta_{\text{est}}\,S_i + \theta_{\text{hno}}\,G_{i,-j} + A^{\text{fondo}}_{ij} + u_i + \varepsilon_{ij}.$$
+
+Al restar ambos hermanos ($\Delta Y_i = Y_{i1} - Y_{i2}$ y $\Delta G_i = G_{i1} - G_{i2}$), la ascendencia $S_i$, el genotipo parental $G_{m,i} + G_{f,i}$ y el entorno compartido $u_i$ se cancelan de golpe, y el reparto independiente de cromosomas en la meiosis rompe la correlación con $A^{\text{fondo}}$:
+
+$$\Delta Y_i = (\beta_{\text{dir}} - \theta_{\text{hno}})\,\Delta G_i + \Delta A^{\text{fondo}}_i + \Delta\varepsilon_i.$$
+
+El código compara cinco escenarios, todos con $\beta_{\text{dir}} = 0{,}25$ salvo el segundo ($\beta_{\text{dir}} = 0$):
+
+* `1. Biomarcador puro`: sin sesgos (como el colesterol LDL).
+* `2. Gen de los palillos`: $\beta_{\text{dir}} = 0$ y estratificación pura ($\delta_{\text{est}} = 1{,}20$, con frecuencia alélica $0{,}70$ frente a $0{,}25$).
+* `3. Crianza genética`: ambiente familiar ligado al genotipo parental ($\beta_{\text{cria}} = 0{,}20$).
+* `4. Emparejamiento select.`: tres generaciones de parejas parecidas ($r_{\text{pareja}} = 0{,}75$), sin estratificación ni crianza genética.
+* `5. Logro educativo`: los tres sesgos activos a la vez.
+
+**Tu tarea.**
+
+1. Completa `transmitir(g)` para que cada progenitor con genotipo `g` (`0`, `1` o `2`) pase `1` alelo con probabilidad `g / 2` mediante `rbinom()`.
+2. Completa `estimar_trio(y, g, gm, gp, pc1)` calculando los alelos no transmitidos `g_nt = gm + gp - g`, ajustando `lm(y ~ g + g_nt + pc1)` y devolviendo `c(trio = ..., no_trans = ...)`, donde `trio` es el coeficiente de `g` menos el de `g_nt`.
+3. Completa `estimar_hermanos(y1, y2, g1, g2)` ajustando la regresión sin intercepto de `y1 - y2` sobre `g1 - g2` (`lm(dy ~ dg - 1)`) y devolviendo `c(hnos = ..., ee_hnos = ...)`. Ejecuta el bloque y lee la tabla y los dos gráficos.
+4. Cambia `theta_hno <- 0` por `theta_hno <- 0.15` (el genotipo de un hermano ayuda al otro) y vuelve a ejecutar. ¿Qué diseño familiar se sesga y por cuánto, y cuál resiste intacto? Después devuélvelo a `0`.
+
+::: {.callout-note collapse="true"}
+## Qué está pasando
+
+En `1. Biomarcador puro` ($\beta_{\text{dir}} = 0{,}25$), los cuatro estimadores aciertan: `gwas = 0,254`, `pca = 0,254`, `trio = 0,257` y `hnos = 0,271`, con señal nula en los alelos no transmitidos (`no_trans = -0,003`). El precio del diseño entre hermanos aparece ya en esta primera fila: aunque genotipa el **doble de personas** (`16.000` hermanos frente a `8.000` individuos no emparentados), su error estándar es mayor (`ee_hnos = 0,016` frente a `ee_pca = 0,014`) porque los hermanos comparten la mitad de sus genes y restarlos desecha toda la variación genética entre familias.
+
+En `2. Gen de los palillos` ($\beta_{\text{dir}} = 0$), el GWAS ingenuo inventa un efecto enorme (`gwas = 0,457`, más de 35 errores estándar por encima de cero) solo porque el alelo es más común en la subpoblación con media alta. Añadir el primer componente principal de los 40 marcadores neutros elimina el **90%** de ese espejismo (`pca = 0,044`), lo que explica por qué Price et al. (2006) y Mills, Barban y Tropf (2020) convirtieron el PCA en un paso obligatorio. Aun así, un ajuste imperfecto con marcadores finitos deja un resto de estratificación (`0,044`, reflejado en `no_trans = 0,036`) que solo desaparece del todo dentro de la familia (`trio = 0,008`, `hnos = 0,003`).
+
+Los escenarios 3 y 4 muestran el techo del PCA:
+
+* En `3. Crianza genética` ($\beta_{\text{dir}} = 0{,}25$, $\beta_{\text{cria}} = 0{,}20$), el PCA **no corrige nada** (`gwas = 0,448` y `pca = 0,448`, pegados al teórico $\beta_{\text{dir}} + \beta_{\text{cria}} = 0{,}45$) porque la crianza actúa dentro de cada subpoblación. La pistola humeante son los alelos que los padres **no transmitieron** (`no_trans = 0,196`): influyen en el hijo sin haber entrado en su ADN. Tanto los tríos (`trio = 0,251`) como los hermanos (`hnos = 0,241`, un encogimiento del **46%** respecto a `pca`) recuperan el efecto directo.
+* En `4. Emparejamiento select.` ($\beta_{\text{dir}} = 0{,}25$, $r_{\text{pareja}} = 0{,}75$, sin crianza ni estratificación), el PCA vuelve a fallar (`gwas = 0,458`, `pca = 0,458`). Al emparejarse por el rasgo durante tres generaciones, el alelo focal queda correlacionado con los `12` loci causales de fondo del cónyuge. Eso provoca dos sorpresas: infla el GWAS poblacional en más de un 80% y vuelve positivos los alelos no transmitidos (`no_trans = 0,142`) aunque no exista ninguna crianza genética. Comparar hermanos (`hnos = 0,265`) o usar tríos (`trio = 0,304`) rompe esa correlación porque cada cromosoma se reparte por separado en la meiosis.
+
+En `5. Logro educativo` se suman los tres sesgos: el GWAS ingenuo se dispara a `1,093` (más de cuatro veces el efecto real), el PCA limpia la estratificación pero deja casi el triple (`pca = 0,698`), los alelos no transmitidos marcan `0,383`, y los diseños familiares devuelven el efecto a su sitio (`hnos = 0,247`, `trio = 0,280`). El encogimiento de `0,698` a `0,247` (**65%**) reproduce el patrón que Howe et al. (2022) encontraron en los rasgos educativos y conductuales frente a los biomarcadores moleculares.
+
+El paso 4 (`theta_hno <- 0.15`, ayuda entre hermanos) descubre el límite de cada diseño familiar, señalado por Young et al. (2019) y Howe et al. (2022). Cuando el genotipo de un hermano mejora el resultado del otro, $\Delta Y_i$ obedece a $(\beta_{\text{dir}} - \theta_{\text{hno}})\,\Delta G_i$: la estimación **entre hermanos** cae justo en `0,15` en los cinco escenarios (`hnos` baja a `0,121` en `1. Biomarcador puro`, a `-0,147` en `2. Gen de los palillos` y a `0,097` en `5. Logro educativo`). Si en lugar de ayudarse compitieran por recursos escasos ($\theta_{\text{hno}} < 0$), el sesgo iría en sentido contrario e inflaría `hnos`. En cambio, la estimación por **tríos** resiste intacta (`trio = 0,256` en `1. Biomarcador puro`, `0,006` en `2. Gen de los palillos` y `0,276` en `5. Logro educativo`): dado el genotipo parental, la meiosis del otro hermano aporta el mismo sesgo ($\tfrac{1}{2}\theta_{\text{hno}} \approx 0{,}075$) a los alelos transmitidos y a los no transmitidos, de modo que al restarlos ($\hat\beta_{\text{T}} - \hat\beta_{\text{NT}}$) el efecto del hermano se cancela.
+
+La trampa de mezclar subpoblaciones ya apareció en genética de poblaciones en [*Dos aldeas en equilibrio, una muestra que no lo está*](../11-hardy-weinberg/), y la relación entre crianza genética y estudios de gemelos se discute en [*¿Por qué igualar las escuelas sube la heredabilidad?*](../90-igualar-las-escuelas-sube-la-heredabilidad/).
+
+Hamer, D. y Sirota, L. (2000). Beware the chopsticks gene. *Molecular Psychiatry*, 5(1), 11–13.
+
+Howe, L. J., Nivard, M. G., Morris, T. T. et al. (2022). Within-sibship genome-wide association analyses decrease bias in estimates of direct genetic effects. *Nature Genetics*, 54(5), 581–592.
+
+Kong, A., Thorleifsson, G., Frigge, M. L. et al. (2018). The nature of nurture: Effects of parental genotypes. *Science*, 359(6374), 424–428.
+
+Mills, M. C., Barban, N. y Tropf, F. C. (2020). *An Introduction to Statistical Genetic Data Analysis*. Cambridge, MA: The MIT Press.
+
+Price, A. L., Patterson, N. J., Plenge, R. M., Weinblatt, M. E., Shadick, N. A. y Reich, D. (2006). Principal components analysis corrects for stratification in genome-wide association studies. *Nature Genetics*, 38(8), 904–909.
+
+Young, A. I., Benonisdottir, S., Przeworski, M. y Kong, A. (2019). Deconstructing the sources of genotype-phenotype associations in humans. *Science*, 365(6460), 1396–1400.
+:::
+:::
+
+::: {.ejercicio}
+```{webr}
+#| exercise: gwas
+#| caption: "Tu código"
+set.seed(2022)
+
+# 1. Transmisión mendeliana: devuelve 0 o 1 para cada progenitor con g copias (probabilidad g / 2)
+transmitir <- function(g) {
+  ______
+}
+
+# 2. Diseño de tríos (Kong et al., 2018): alelos no transmitidos y efecto directo (beta_T - beta_NT)
+estimar_trio <- function(y, g, gm, gp, pc1) {
+  g_nt <- ______
+  b <- coef(lm(y ~ g + g_nt + pc1))
+  c(trio = ______, no_trans = unname(b[["g_nt"]]))
+}
+
+# 3. Diseño entre hermanos (Howe et al., 2022): regresión sin intercepto de dy sobre dg
+estimar_hermanos <- function(y1, y2, g1, g2) {
+  dy <- y1 - y2
+  dg <- g1 - g2
+  s <- summary(______)$coefficients
+  c(hnos = unname(s["dg", "Estimate"]), ee_hnos = unname(s["dg", "Std. Error"]))
+}
+
+simular_familias <- function(n_fam = 8000, beta_dir = 0.25, beta_cria = 0,
+                             delta_est = 0, r_pareja = 0, theta_hno = 0,
+                             n_marc = 40, n_fondo = 12) {
+  sub <- rbinom(n_fam, 1, 0.5)
+  p_focal <- if (delta_est == 0) rep(0.45, n_fam) else ifelse(sub == 1, 0.70, 0.25)
+
+  gm <- rbinom(n_fam, 2, p_focal)
+  gp <- rbinom(n_fam, 2, p_focal)
+  fm <- matrix(rbinom(n_fam * n_fondo, 2, 0.45), n_fam, n_fondo)
+  fp <- matrix(rbinom(n_fam * n_fondo, 2, 0.45), n_fam, n_fondo)
+
+  if (r_pareja > 0) {
+    for (gen in 1:3) {
+      am <- beta_dir * (gm + rowSums(fm))
+      ap <- beta_dir * (gp + rowSums(fp))
+      sd_a <- sd(am)
+      ym <- am + rnorm(n_fam, 0, sd_a * 0.35)
+      yp <- ap + rnorm(n_fam, 0, sd_a * 0.35)
+      for (s in 0:1) {
+        idx <- which(sub == s)
+        k <- length(idx)
+        ord_m <- order(scale(ym[idx])[, 1])
+        ord_p <- order(r_pareja * scale(yp[idx])[, 1] + sqrt(1 - r_pareja^2) * rnorm(k))
+        reord <- integer(k)
+        reord[ord_m] <- idx[ord_p]
+        gp[idx] <- gp[reord]
+        fp[idx, ] <- fp[reord, ]
+      }
+      if (gen < 3) {
+        gm_n <- transmitir(gm) + transmitir(gp)
+        gp_n <- transmitir(gm) + transmitir(gp)
+        fm_n <- matrix(transmitir(fm) + transmitir(fp), n_fam, n_fondo)
+        fp_n <- matrix(transmitir(fm) + transmitir(fp), n_fam, n_fondo)
+        for (s in 0:1) {
+          idx <- which(sub == s)
+          shuf <- sample(idx)
+          gp_n[idx] <- gp_n[shuf]
+          fp_n[idx, ] <- fp_n[shuf, ]
+        }
+        gm <- gm_n; gp <- gp_n; fm <- fm_n; fp <- fp_n
+      }
+    }
+  }
+
+  g1 <- transmitir(gm) + transmitir(gp)
+  g2 <- transmitir(gm) + transmitir(gp)
+
+  fondo1 <- matrix(transmitir(fm) + transmitir(fp), n_fam, n_fondo)
+  fondo2 <- matrix(transmitir(fm) + transmitir(fp), n_fam, n_fondo)
+  ef_fondo1 <- beta_dir * (rowSums(fondo1) - mean(rowSums(fondo1)))
+  ef_fondo2 <- beta_dir * (rowSums(fondo2) - mean(rowSums(fondo2)))
+
+  p0_m <- seq(0.15, 0.40, length.out = n_marc)
+  p1_m <- p0_m + 0.40
+  prob_m <- outer(sub, p1_m - p0_m) + rep(p0_m, each = n_fam)
+  marc_m <- matrix(rbinom(n_fam * n_marc, 2, prob_m), n_fam, n_marc)
+  marc_p <- matrix(rbinom(n_fam * n_marc, 2, prob_m), n_fam, n_marc)
+  marc1 <- matrix(transmitir(marc_m) + transmitir(marc_p), n_fam, n_marc)
+
+  u_fam <- rnorm(n_fam, 0, 0.35)
+  g_padres <- gm + gp
+
+  y1 <- beta_dir * g1 + beta_cria * g_padres + delta_est * sub + theta_hno * g2 +
+        ef_fondo1 + u_fam + rnorm(n_fam, 0, 0.55)
+  y2 <- beta_dir * g2 + beta_cria * g_padres + delta_est * sub + theta_hno * g1 +
+        ef_fondo2 + u_fam + rnorm(n_fam, 0, 0.55)
+
+  list(g1 = g1, g2 = g2, gm = gm, gp = gp, y1 = y1, y2 = y2, marc1 = marc1)
+}
+
+evaluar <- function(beta_dir, beta_cria = 0, delta_est = 0, r_pareja = 0,
+                    theta_hno = 0, n_fam = 8000) {
+  d <- simular_familias(n_fam = n_fam, beta_dir = beta_dir, beta_cria = beta_cria,
+                        delta_est = delta_est, r_pareja = r_pareja, theta_hno = theta_hno)
+  pc1 <- prcomp(d$marc1, scale. = FALSE)$x[, 1]
+  s_gwas <- summary(lm(d$y1 ~ d$g1))$coefficients
+  s_pca  <- summary(lm(d$y1 ~ d$g1 + pc1))$coefficients
+  trio   <- estimar_trio(d$y1, d$g1, d$gm, d$gp, pc1)
+  hnos   <- estimar_hermanos(d$y1, d$y2, d$g1, d$g2)
+
+  c(
+    real = beta_dir,
+    gwas = unname(s_gwas["d$g1", "Estimate"]),
+    pca  = unname(s_pca["d$g1", "Estimate"]),
+    trio = trio[["trio"]],
+    hnos = hnos[["hnos"]],
+    no_trans = trio[["no_trans"]],
+    ee_pca = unname(s_pca["d$g1", "Std. Error"]),
+    ee_hnos = hnos[["ee_hnos"]]
+  )
+}
+
+theta_hno <- 0
+tabla <- rbind(
+  "1. Biomarcador puro"       = evaluar(0.25, theta_hno = theta_hno),
+  "2. Gen de los palillos"    = evaluar(0.00, delta_est = 1.20, theta_hno = theta_hno),
+  "3. Crianza genética"       = evaluar(0.25, beta_cria = 0.20, theta_hno = theta_hno),
+  "4. Emparejamiento select." = evaluar(0.25, r_pareja = 0.75, theta_hno = theta_hno),
+  "5. Logro educativo"        = evaluar(0.25, beta_cria = 0.20, delta_est = 1.20,
+                                        r_pareja = 0.75, theta_hno = theta_hno)
+)
+
+layout(matrix(1:2, nrow = 1), widths = c(1.38, 1))
+n_esc <- nrow(tabla)
+y_pos <- rev(seq_len(n_esc))
+etiq <- c("1. Biomarcador", "2. Palillos", "3. Crianza gen.", "4. Emparej. sel.", "5. Logro educ.")
+
+par(mar = c(4.3, 7.6, 3.0, 0.8), las = 1)
+xlim1 <- range(c(-0.10, tabla[, c("real", "gwas", "pca", "hnos")] + 0.08,
+                 tabla[, c("real", "gwas", "pca", "hnos")] - 0.08))
+plot(NA, xlim = xlim1, ylim = c(0.4, n_esc + 1.55),
+     yaxt = "n", xlab = "Efecto por copia del alelo", ylab = "",
+     main = "GWAS, PCA y hermanos", cex.main = 1.0, bty = "l")
+axis(2, at = y_pos, labels = etiq, cex.axis = 0.82)
+abline(h = y_pos, col = "#efefef", lty = 1)
+abline(v = 0, col = "#b0b0b0", lty = 3)
+for (i in seq_len(n_esc)) {
+  segments(tabla[i, "real"], y_pos[i] - 0.34, tabla[i, "real"], y_pos[i] + 0.34,
+           col = "#2b2b2b", lty = 2, lwd = 1.5)
+}
+off  <- c(gwas = 0.18, pca = 0, hnos = -0.18)
+cols <- c(gwas = "#c44e52", pca = "#dd8452", hnos = "#2b6cb0")
+pchs <- c(gwas = 16, pca = 17, hnos = 15)
+for (m in names(off)) {
+  points(tabla[, m], y_pos + off[m], col = cols[m], pch = pchs[m], cex = 1.05)
+}
+segments(tabla[, "hnos"] - 1.96 * tabla[, "ee_hnos"], y_pos + off["hnos"],
+         tabla[, "hnos"] + 1.96 * tabla[, "ee_hnos"], y_pos + off["hnos"],
+         col = cols["hnos"], lwd = 1.7)
+legend("top", ncol = 2,
+       legend = c("GWAS ingenuo", "GWAS + PCA", "Hermanos", "Efecto real"),
+       col = c(cols, "#2b2b2b"), pch = c(pchs, NA), lty = c(NA, NA, NA, 2),
+       lwd = c(NA, NA, 1.7, 1.5), bty = "n", cex = 0.74, inset = c(0, 0.01))
+
+par(mar = c(4.3, 1.2, 3.0, 0.8), las = 1)
+xlim2 <- range(c(-0.12, tabla[, c("no_trans", "trio", "hnos", "real")] + 0.08,
+                 tabla[, c("no_trans", "trio", "hnos", "real")] - 0.08))
+plot(NA, xlim = xlim2, ylim = c(0.4, n_esc + 1.55),
+     yaxt = "n", xlab = "Efecto (con ajuste PCA)", ylab = "",
+     main = "No transmitidos y tríos", cex.main = 1.0, bty = "l")
+axis(2, at = y_pos, labels = FALSE)
+abline(h = y_pos, col = "#efefef", lty = 1)
+abline(v = 0, col = "#b0b0b0", lty = 3)
+for (i in seq_len(n_esc)) {
+  segments(tabla[i, "real"], y_pos[i] - 0.34, tabla[i, "real"], y_pos[i] + 0.34,
+           col = "#2b2b2b", lty = 2, lwd = 1.5)
+  segments(0, y_pos[i] + 0.14, tabla[i, "no_trans"], y_pos[i] + 0.14,
+           col = "#8c564b", lwd = 2.2)
+}
+points(tabla[, "no_trans"], y_pos + 0.14, col = "#8c564b", pch = 18, cex = 1.2)
+points(tabla[, "trio"],     y_pos - 0.14, col = "#2a9d8f", pch = 16, cex = 1.05)
+points(tabla[, "hnos"],     y_pos - 0.14, col = "#2b6cb0", pch = 1,  cex = 1.25, lwd = 1.7)
+legend("top", ncol = 2,
+       legend = c("No transm.", "Trío (dir.)", "Hermanos", "Efecto real"),
+       col = c("#8c564b", "#2a9d8f", "#2b6cb0", "#2b2b2b"),
+       pch = c(18, 16, 1, NA), lty = c(1, NA, NA, 2),
+       lwd = c(2.0, NA, 1.7, 1.5), bty = "n", cex = 0.74, inset = c(0, 0.01))
+
+round(tabla, 3)
+```
+
+```{webr}
+#| exercise: gwas
+#| solution: true
+set.seed(2022)
+
+transmitir <- function(g) {
+  rbinom(length(g), 1, g / 2)
+}
+
+estimar_trio <- function(y, g, gm, gp, pc1) {
+  g_nt <- gm + gp - g
+  b <- coef(lm(y ~ g + g_nt + pc1))
+  c(trio = unname(b[["g"]] - b[["g_nt"]]), no_trans = unname(b[["g_nt"]]))
+}
+
+estimar_hermanos <- function(y1, y2, g1, g2) {
+  dy <- y1 - y2
+  dg <- g1 - g2
+  s <- summary(lm(dy ~ dg - 1))$coefficients
+  c(hnos = unname(s["dg", "Estimate"]), ee_hnos = unname(s["dg", "Std. Error"]))
+}
+
+simular_familias <- function(n_fam = 8000, beta_dir = 0.25, beta_cria = 0,
+                             delta_est = 0, r_pareja = 0, theta_hno = 0,
+                             n_marc = 40, n_fondo = 12) {
+  sub <- rbinom(n_fam, 1, 0.5)
+  p_focal <- if (delta_est == 0) rep(0.45, n_fam) else ifelse(sub == 1, 0.70, 0.25)
+
+  gm <- rbinom(n_fam, 2, p_focal)
+  gp <- rbinom(n_fam, 2, p_focal)
+  fm <- matrix(rbinom(n_fam * n_fondo, 2, 0.45), n_fam, n_fondo)
+  fp <- matrix(rbinom(n_fam * n_fondo, 2, 0.45), n_fam, n_fondo)
+
+  if (r_pareja > 0) {
+    for (gen in 1:3) {
+      am <- beta_dir * (gm + rowSums(fm))
+      ap <- beta_dir * (gp + rowSums(fp))
+      sd_a <- sd(am)
+      ym <- am + rnorm(n_fam, 0, sd_a * 0.35)
+      yp <- ap + rnorm(n_fam, 0, sd_a * 0.35)
+      for (s in 0:1) {
+        idx <- which(sub == s)
+        k <- length(idx)
+        ord_m <- order(scale(ym[idx])[, 1])
+        ord_p <- order(r_pareja * scale(yp[idx])[, 1] + sqrt(1 - r_pareja^2) * rnorm(k))
+        reord <- integer(k)
+        reord[ord_m] <- idx[ord_p]
+        gp[idx] <- gp[reord]
+        fp[idx, ] <- fp[reord, ]
+      }
+      if (gen < 3) {
+        gm_n <- transmitir(gm) + transmitir(gp)
+        gp_n <- transmitir(gm) + transmitir(gp)
+        fm_n <- matrix(transmitir(fm) + transmitir(fp), n_fam, n_fondo)
+        fp_n <- matrix(transmitir(fm) + transmitir(fp), n_fam, n_fondo)
+        for (s in 0:1) {
+          idx <- which(sub == s)
+          shuf <- sample(idx)
+          gp_n[idx] <- gp_n[shuf]
+          fp_n[idx, ] <- fp_n[shuf, ]
+        }
+        gm <- gm_n; gp <- gp_n; fm <- fm_n; fp <- fp_n
+      }
+    }
+  }
+
+  g1 <- transmitir(gm) + transmitir(gp)
+  g2 <- transmitir(gm) + transmitir(gp)
+
+  fondo1 <- matrix(transmitir(fm) + transmitir(fp), n_fam, n_fondo)
+  fondo2 <- matrix(transmitir(fm) + transmitir(fp), n_fam, n_fondo)
+  ef_fondo1 <- beta_dir * (rowSums(fondo1) - mean(rowSums(fondo1)))
+  ef_fondo2 <- beta_dir * (rowSums(fondo2) - mean(rowSums(fondo2)))
+
+  p0_m <- seq(0.15, 0.40, length.out = n_marc)
+  p1_m <- p0_m + 0.40
+  prob_m <- outer(sub, p1_m - p0_m) + rep(p0_m, each = n_fam)
+  marc_m <- matrix(rbinom(n_fam * n_marc, 2, prob_m), n_fam, n_marc)
+  marc_p <- matrix(rbinom(n_fam * n_marc, 2, prob_m), n_fam, n_marc)
+  marc1 <- matrix(transmitir(marc_m) + transmitir(marc_p), n_fam, n_marc)
+
+  u_fam <- rnorm(n_fam, 0, 0.35)
+  g_padres <- gm + gp
+
+  y1 <- beta_dir * g1 + beta_cria * g_padres + delta_est * sub + theta_hno * g2 +
+        ef_fondo1 + u_fam + rnorm(n_fam, 0, 0.55)
+  y2 <- beta_dir * g2 + beta_cria * g_padres + delta_est * sub + theta_hno * g1 +
+        ef_fondo2 + u_fam + rnorm(n_fam, 0, 0.55)
+
+  list(g1 = g1, g2 = g2, gm = gm, gp = gp, y1 = y1, y2 = y2, marc1 = marc1)
+}
+
+evaluar <- function(beta_dir, beta_cria = 0, delta_est = 0, r_pareja = 0,
+                    theta_hno = 0, n_fam = 8000) {
+  d <- simular_familias(n_fam = n_fam, beta_dir = beta_dir, beta_cria = beta_cria,
+                        delta_est = delta_est, r_pareja = r_pareja, theta_hno = theta_hno)
+  pc1 <- prcomp(d$marc1, scale. = FALSE)$x[, 1]
+  s_gwas <- summary(lm(d$y1 ~ d$g1))$coefficients
+  s_pca  <- summary(lm(d$y1 ~ d$g1 + pc1))$coefficients
+  trio   <- estimar_trio(d$y1, d$g1, d$gm, d$gp, pc1)
+  hnos   <- estimar_hermanos(d$y1, d$y2, d$g1, d$g2)
+
+  c(
+    real = beta_dir,
+    gwas = unname(s_gwas["d$g1", "Estimate"]),
+    pca  = unname(s_pca["d$g1", "Estimate"]),
+    trio = trio[["trio"]],
+    hnos = hnos[["hnos"]],
+    no_trans = trio[["no_trans"]],
+    ee_pca = unname(s_pca["d$g1", "Std. Error"]),
+    ee_hnos = hnos[["ee_hnos"]]
+  )
+}
+
+theta_hno <- 0
+tabla <- rbind(
+  "1. Biomarcador puro"       = evaluar(0.25, theta_hno = theta_hno),
+  "2. Gen de los palillos"    = evaluar(0.00, delta_est = 1.20, theta_hno = theta_hno),
+  "3. Crianza genética"       = evaluar(0.25, beta_cria = 0.20, theta_hno = theta_hno),
+  "4. Emparejamiento select." = evaluar(0.25, r_pareja = 0.75, theta_hno = theta_hno),
+  "5. Logro educativo"        = evaluar(0.25, beta_cria = 0.20, delta_est = 1.20,
+                                        r_pareja = 0.75, theta_hno = theta_hno)
+)
+
+layout(matrix(1:2, nrow = 1), widths = c(1.38, 1))
+n_esc <- nrow(tabla)
+y_pos <- rev(seq_len(n_esc))
+etiq <- c("1. Biomarcador", "2. Palillos", "3. Crianza gen.", "4. Emparej. sel.", "5. Logro educ.")
+
+par(mar = c(4.3, 7.6, 3.0, 0.8), las = 1)
+xlim1 <- range(c(-0.10, tabla[, c("real", "gwas", "pca", "hnos")] + 0.08,
+                 tabla[, c("real", "gwas", "pca", "hnos")] - 0.08))
+plot(NA, xlim = xlim1, ylim = c(0.4, n_esc + 1.55),
+     yaxt = "n", xlab = "Efecto por copia del alelo", ylab = "",
+     main = "GWAS, PCA y hermanos", cex.main = 1.0, bty = "l")
+axis(2, at = y_pos, labels = etiq, cex.axis = 0.82)
+abline(h = y_pos, col = "#efefef", lty = 1)
+abline(v = 0, col = "#b0b0b0", lty = 3)
+for (i in seq_len(n_esc)) {
+  segments(tabla[i, "real"], y_pos[i] - 0.34, tabla[i, "real"], y_pos[i] + 0.34,
+           col = "#2b2b2b", lty = 2, lwd = 1.5)
+}
+off  <- c(gwas = 0.18, pca = 0, hnos = -0.18)
+cols <- c(gwas = "#c44e52", pca = "#dd8452", hnos = "#2b6cb0")
+pchs <- c(gwas = 16, pca = 17, hnos = 15)
+for (m in names(off)) {
+  points(tabla[, m], y_pos + off[m], col = cols[m], pch = pchs[m], cex = 1.05)
+}
+segments(tabla[, "hnos"] - 1.96 * tabla[, "ee_hnos"], y_pos + off["hnos"],
+         tabla[, "hnos"] + 1.96 * tabla[, "ee_hnos"], y_pos + off["hnos"],
+         col = cols["hnos"], lwd = 1.7)
+legend("top", ncol = 2,
+       legend = c("GWAS ingenuo", "GWAS + PCA", "Hermanos", "Efecto real"),
+       col = c(cols, "#2b2b2b"), pch = c(pchs, NA), lty = c(NA, NA, NA, 2),
+       lwd = c(NA, NA, 1.7, 1.5), bty = "n", cex = 0.74, inset = c(0, 0.01))
+
+par(mar = c(4.3, 1.2, 3.0, 0.8), las = 1)
+xlim2 <- range(c(-0.12, tabla[, c("no_trans", "trio", "hnos", "real")] + 0.08,
+                 tabla[, c("no_trans", "trio", "hnos", "real")] - 0.08))
+plot(NA, xlim = xlim2, ylim = c(0.4, n_esc + 1.55),
+     yaxt = "n", xlab = "Efecto (con ajuste PCA)", ylab = "",
+     main = "No transmitidos y tríos", cex.main = 1.0, bty = "l")
+axis(2, at = y_pos, labels = FALSE)
+abline(h = y_pos, col = "#efefef", lty = 1)
+abline(v = 0, col = "#b0b0b0", lty = 3)
+for (i in seq_len(n_esc)) {
+  segments(tabla[i, "real"], y_pos[i] - 0.34, tabla[i, "real"], y_pos[i] + 0.34,
+           col = "#2b2b2b", lty = 2, lwd = 1.5)
+  segments(0, y_pos[i] + 0.14, tabla[i, "no_trans"], y_pos[i] + 0.14,
+           col = "#8c564b", lwd = 2.2)
+}
+points(tabla[, "no_trans"], y_pos + 0.14, col = "#8c564b", pch = 18, cex = 1.2)
+points(tabla[, "trio"],     y_pos - 0.14, col = "#2a9d8f", pch = 16, cex = 1.05)
+points(tabla[, "hnos"],     y_pos - 0.14, col = "#2b6cb0", pch = 1,  cex = 1.25, lwd = 1.7)
+legend("top", ncol = 2,
+       legend = c("No transm.", "Trío (dir.)", "Hermanos", "Efecto real"),
+       col = c("#8c564b", "#2a9d8f", "#2b6cb0", "#2b2b2b"),
+       pch = c(18, 16, 1, NA), lty = c(1, NA, NA, 2),
+       lwd = c(2.0, NA, 1.7, 1.5), bty = "n", cex = 0.74, inset = c(0, 0.01))
+
+round(tabla, 3)
+```
+
+```{webr}
+#| exercise: gwas
+#| check: true
+e <- .envir_result
+f_tr <- get0("transmitir", envir = e)
+f_trio <- get0("estimar_trio", envir = e)
+f_hnos <- get0("estimar_hermanos", envir = e)
+tab <- get0("tabla", envir = e)
+coma <- function(x, d = 3) format(round(x, d), nsmall = d, decimal.mark = ",")
+
+if (!is.function(f_tr)) {
+  list(correct = FALSE, message = "Falta definir la función transmitir().")
+} else if (!is.function(f_trio)) {
+  list(correct = FALSE, message = "Falta definir la función estimar_trio().")
+} else if (!is.function(f_hnos)) {
+  list(correct = FALSE, message = "Falta definir la función estimar_hermanos().")
+} else {
+  set.seed(100)
+  t0 <- tryCatch(f_tr(rep(0, 200)), error = function(err) err)
+  t2 <- tryCatch(f_tr(rep(2, 200)), error = function(err) err)
+  t1 <- tryCatch(f_tr(rep(1, 2000)), error = function(err) err)
+
+  if (inherits(t0, "error") || inherits(t1, "error") || inherits(t2, "error")) {
+    list(correct = FALSE, message = "transmitir() da error al recibir un vector de genotipos (0, 1 o 2).")
+  } else if (!is.numeric(t1) || length(t1) != 2000 || anyNA(t1)) {
+    list(correct = FALSE, message = "transmitir(g) debe devolver un vector numérico de la misma longitud que g, sin NA.")
+  } else if (any(!(t0 %in% c(0, 1))) || any(!(t1 %in% c(0, 1))) || any(!(t2 %in% c(0, 1)))) {
+    list(correct = FALSE, message = "transmitir(g) pasa un solo alelo por progenitor: solo puede devolver ceros y unos (0 o 1), no probabilidades ni genotipos de dos copias.")
+  } else if (any(t0 != 0) || any(t2 != 1)) {
+    list(correct = FALSE, message = "Un progenitor con g = 0 siempre transmite 0, y uno con g = 2 siempre transmite 1.")
+  } else if (var(t1) == 0 || abs(mean(t1) - 0.5) > 0.08) {
+    list(correct = FALSE, message = "Para heterocigotos (g = 1), transmitir(g) debe sortear 0 o 1 con probabilidad 0,5 (rbinom(length(g), 1, g / 2)).")
+  } else {
+    set.seed(101)
+    n_p <- 600
+    sub_p <- rep(c(0, 1), each = n_p / 2)
+    gm_p <- rbinom(n_p, 2, ifelse(sub_p == 1, 0.7, 0.3))
+    gp_p <- rbinom(n_p, 2, ifelse(sub_p == 1, 0.7, 0.3))
+    g_p  <- rbinom(n_p, 1, gm_p / 2) + rbinom(n_p, 1, gp_p / 2)
+    pc_p <- sub_p + rnorm(n_p, 0, 0.05)
+    y_p  <- 0.30 * g_p + 0.25 * (gm_p + gp_p) + 1.50 * pc_p + rnorm(n_p, 0, 1e-4)
+
+    r_trio <- tryCatch(f_trio(y_p, g_p, gm_p, gp_p, pc_p), error = function(err) err)
+    b_ref  <- coef(lm(y_p ~ g_p + I(gm_p + gp_p - g_p) + pc_p))
+    esp_trio <- unname(b_ref[["g_p"]] - b_ref[["I(gm_p + gp_p - g_p)"]])
+    esp_nt   <- unname(b_ref[["I(gm_p + gp_p - g_p)"]])
+
+    b_sin_pc <- coef(lm(y_p ~ g_p + I(gm_p + gp_p - g_p)))
+    nt_sin_pc <- unname(b_sin_pc[["I(gm_p + gp_p - g_p)"]])
+
+    set.seed(102)
+    n_h <- 400
+    gm_h <- rbinom(n_h, 2, 0.5)
+    gp_h <- rbinom(n_h, 2, 0.5)
+    g1_h <- rbinom(n_h, 1, gm_h / 2) + rbinom(n_h, 1, gp_h / 2)
+    g2_h <- rbinom(n_h, 1, gm_h / 2) + rbinom(n_h, 1, gp_h / 2)
+    u_h  <- 2 * (gm_h + gp_h) + rnorm(n_h, 0, 1)
+    y1_h <- 0.40 * g1_h + u_h + rnorm(n_h, 0, 0.2)
+    y2_h <- 0.40 * g2_h + u_h + rnorm(n_h, 0, 0.2)
+    # Simetrizar pares para que con o sin intercepto den el mismo estimado
+    g1_s <- c(g1_h, g2_h); g2_s <- c(g2_h, g1_h)
+    y1_s <- c(y1_h, y2_h); y2_s <- c(y2_h, y1_h)
+    dy_s <- y1_s - y2_s;   dg_s <- g1_s - g2_s
+    s_ref <- summary(lm(dy_s ~ dg_s - 1))$coefficients
+    esp_hnos <- unname(s_ref["dg_s", "Estimate"])
+    esp_ee   <- unname(s_ref["dg_s", "Std. Error"])
+    r_hnos   <- tryCatch(f_hnos(y1_s, y2_s, g1_s, g2_s), error = function(err) err)
+
+    if (inherits(r_trio, "error")) {
+      list(correct = FALSE, message = "estimar_trio() da error al aplicarse a un trío de prueba.")
+    } else if (!is.numeric(r_trio) || !all(c("trio", "no_trans") %in% names(r_trio)) || anyNA(r_trio[c("trio", "no_trans")])) {
+      list(correct = FALSE, message = "estimar_trio() debe devolver un vector numérico con nombres 'trio' y 'no_trans'.")
+    } else if (abs(r_trio[["no_trans"]] - nt_sin_pc) < 0.05 && abs(r_trio[["no_trans"]] - esp_nt) > 0.05) {
+      list(correct = FALSE, message = "En estimar_trio(), incluye pc1 en la regresión (lm(y ~ g + g_nt + pc1)) para que los alelos no transmitidos no absorban la estratificación.")
+    } else if (abs(r_trio[["trio"]] - (esp_trio + esp_nt)) < 0.02 && abs(r_trio[["no_trans"]] - esp_nt) < 0.02) {
+      list(correct = FALSE, message = "En estimar_trio(), el efecto directo 'trio' es la diferencia entre el coeficiente de g y el de g_nt (b[['g']] - b[['g_nt']]), no b[['g']] sin restar.")
+    } else if (abs(r_trio[["no_trans"]] - esp_nt) > 1e-3 || abs(r_trio[["trio"]] - esp_trio) > 1e-3) {
+      list(correct = FALSE, message = "Revisa estimar_trio(): los alelos no transmitidos son g_nt = gm + gp - g, la regresión es lm(y ~ g + g_nt + pc1) y el efecto directo es b[['g']] - b[['g_nt']].")
+    } else if (inherits(r_hnos, "error")) {
+      list(correct = FALSE, message = "estimar_hermanos() da error al aplicarse a parejas de hermanos.")
+    } else if (!is.numeric(r_hnos) || !all(c("hnos", "ee_hnos") %in% names(r_hnos)) || anyNA(r_hnos[c("hnos", "ee_hnos")])) {
+      list(correct = FALSE, message = "estimar_hermanos() debe devolver un vector numérico con nombres 'hnos' y 'ee_hnos'.")
+    } else if (abs(r_hnos[["hnos"]] + esp_hnos) < 0.05) {
+      list(correct = FALSE, message = "En estimar_hermanos(), las diferencias tienen signo opuesto: resta y1 - y2 y g1 - g2 en el mismo orden.")
+    } else if (abs(r_hnos[["hnos"]] - esp_hnos) > 1e-3) {
+      list(correct = FALSE, message = "Revisa estimar_hermanos(): ajusta la diferencia de fenotipos dy = y1 - y2 sobre la diferencia de genotipos dg = g1 - g2 sin intercepto (lm(dy ~ dg - 1)).")
+    } else if (abs(r_hnos[["ee_hnos"]] - esp_ee) > 2e-3) {
+      list(correct = FALSE, message = "En estimar_hermanos(), devuelve en 'ee_hnos' el error estándar de dg (s['dg', 'Std. Error']), no su varianza ni el residuo.")
+    } else {
+      th <- get0("theta_hno", envir = e)
+      if (!is.null(th) && is.numeric(th) && length(th) == 1 && th != 0) {
+        if (!is.matrix(tab) || nrow(tab) != 5) {
+          list(correct = FALSE, message = "No encuentro la tabla completa de los cinco escenarios.")
+        } else {
+          h_bio <- tab[1, "hnos"]; t_bio <- tab[1, "trio"]
+          h_edu <- tab[5, "hnos"]; t_edu <- tab[5, "trio"]
+          list(
+            correct = TRUE,
+            message = paste0(
+              "Buen experimento con theta_hno = ", coma(th, 2),
+              ": el efecto entre hermanos se desplaza a ", coma(h_bio),
+              " en Biomarcador puro y ", coma(h_edu),
+              " en Logro educativo (beta_dir - theta_hno), mientras que el diseño de tríos resiste en ",
+              coma(t_bio), " y ", coma(t_edu),
+              ". Devuelve theta_hno <- 0 para recuperar el escenario base."
+            )
+          )
+        }
+      } else if (!is.matrix(tab) || nrow(tab) != 5 || !all(c("real", "gwas", "pca", "trio", "hnos", "no_trans", "ee_pca", "ee_hnos") %in% colnames(tab))) {
+        list(correct = FALSE, message = "Falta la tabla 'tabla' con los cinco escenarios y sus ocho columnas.")
+      } else if (tab[2, "gwas"] < 0.30 || tab[2, "pca"] > 0.12 || abs(tab[2, "hnos"]) > 0.06) {
+        list(correct = FALSE, message = "En el escenario 2 (Gen de los palillos), el GWAS ingenuo debe inflarse mucho, el PCA reducirlo casi a cero y el diseño entre hermanos quedar en 0.")
+      } else if (tab[3, "pca"] < 0.36 || tab[3, "no_trans"] < 0.12 || abs(tab[3, "hnos"] - 0.25) > 0.07) {
+        list(correct = FALSE, message = "En el escenario 3 (Crianza genética), el GWAS con PCA sigue inflado, los alelos no transmitidos son positivos y los hermanos recuperan ~0,25.")
+      } else if (tab[5, "gwas"] < 0.85 || tab[5, "pca"] < 0.55 || abs(tab[5, "hnos"] - 0.25) > 0.07) {
+        list(correct = FALSE, message = "En el escenario 5 (Logro educativo), el GWAS con PCA sigue muy por encima de 0,25 y solo los diseños familiares recuperan el efecto directo.")
+      } else {
+        list(
+          correct = TRUE,
+          message = paste0(
+            "Bien resuelto. En Gen de los palillos, el PCA limpia el 90% del sesgo (de ",
+            coma(tab[2, "gwas"]), " a ", coma(tab[2, "pca"]),
+            "), pero en Crianza genética y Emparejamiento selectivo no corrige nada (ambos siguen en ",
+            coma(tab[3, "pca"]), " y ", coma(tab[4, "pca"]),
+            "). En Logro educativo, el efecto baja de ", coma(tab[5, "pca"]),
+            " con PCA a ", coma(tab[5, "hnos"]),
+            " entre hermanos (con alelos no transmitidos en ", coma(tab[5, "no_trans"]),
+            "). Ahora prueba el paso 4 con theta_hno <- 0.15."
+          )
+        )
+      }
+    }
+  }
+}
+```
+
+::: {.hint exercise="gwas"}
+En `transmitir()`, usa `rbinom(length(g), 1, g / 2)`. En `estimar_trio()`, los alelos no transmitidos son `gm + gp - g` y el efecto directo es `unname(b[["g"]] - b[["g_nt"]])`. En `estimar_hermanos()`, ajusta la regresión sin intercepto `lm(dy ~ dg - 1)`.
+:::
+
+::: {.solution exercise="gwas"}
+`rbinom(length(g), 1, g / 2)` en `transmitir()`; `gm + gp - g` y `unname(b[["g"]] - b[["g_nt"]])` en `estimar_trio()`; y `lm(dy ~ dg - 1)` en `estimar_hermanos()`.
+:::
+:::
+
+::::
